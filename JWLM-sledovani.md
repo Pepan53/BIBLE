@@ -7,9 +7,10 @@ nezměnilo něco, co stránka převzala.
 
 ## Naposledy ověřená verze
 
-- **Verze:** v12.8.0
-- **Commit:** 188977c59dabe78fa8a5466c7e3c4af57aee6077 (26. 10. 2026)
-- **Ověřeno:** 7. 11. 2026 – JW Library 15.10 (Android i Windows), databáze verze 16
+- **Verze:** v12.9.0
+- **Commit:** 3b9c95456a2157d3ac0ebfaa54a4fb5e8d4e82eb (22. 11. 2026)
+- **Kontrola:** 22. 11. 2026 – automatická kontrola – beze změn kódu
+- **Naposledy ověřeno v JW Library:** 7. 11. 2026 (v12.8.0) – JW Library 15.10 (Android i Windows), databáze verze 16
 
 ## Co stránka převzala (sledovat změny v JWLManager.py)
 
@@ -30,3 +31,4 @@ implementaci `mergeFrom()`; sledovat jen případnou změnu verze schématu.
 ## Historie kontrol
 
 - 7. 11. 2026 – výchozí stav, v12.8.0.
+- 22. 11. 2026 – v12.9.0 (automatická kontrola): změny jen v exportu (jednotné číslo názvů biblických knih, nový sloupec `BibleBooks.Singular` v resources.db) a v katalogu publikací (7 úprav roku/krátkého názvu, jazyky beze změny). Převzaté funkce, schéma ani `jwl-data.js` nedotčeny – beze změn kódu.
