@@ -124,6 +124,32 @@
   .card.pick{cursor:pointer}
   .card.picked{outline:3px solid var(--gold);background:var(--sel-bg)}
   .card .cb{float:right;width:22px;height:22px;margin:0 0 4px 8px;accent-color:var(--maroon);pointer-events:none}
+  .updbox{max-width:1180px !important;width:96vw}
+  .updwrap{max-height:62vh;overflow:auto;border:1.5px solid var(--border);border-radius:10px}
+  .updtab{border-collapse:collapse;width:100%;min-width:760px;font-size:.88em;line-height:1.45}
+  .updtab th{position:sticky;top:0;background:var(--bg-panel);text-align:left;padding:8px 10px;border-bottom:2px solid var(--border);color:var(--maroon-dark);z-index:1}
+  .updtab td{vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--border);white-space:pre-wrap;word-break:break-word}
+  .updtab td:first-child{width:22%;white-space:normal;color:var(--ink-soft)}
+  .updtab td:first-child strong{color:var(--ink)}
+  .updtab tr.off td:not(:first-child){opacity:.4}
+  .updtab .ut{font-weight:700;color:var(--maroon-dark);display:block;margin-bottom:3px}
+  .updtab .ug{display:block;margin-top:6px;font-size:.92em;color:var(--ink-soft)}
+  .updtab label{display:flex;gap:6px;align-items:flex-start;cursor:pointer;margin:0 0 4px;text-transform:none;letter-spacing:0;font-weight:400;font-size:1em;color:var(--ink-soft)}
+  @media (max-width:700px){
+    .updtab{min-width:0}
+    .updtab thead{display:none}
+    .updtab tr,.updtab td{display:block;width:auto !important}
+    .updtab tr{border-bottom:2px solid var(--border);padding:4px 0}
+    .updtab td{border-bottom:none;padding:6px 10px}
+    .updtab td:nth-child(2)::before,.updtab td:nth-child(3)::before{display:block;font-size:.78em;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--gold-dark);margin-bottom:3px}
+    .updtab td:nth-child(2)::before{content:"Aktuální znění"}
+    .updtab td:nth-child(3)::before{content:"Nové znění"}
+    .updtab td:nth-child(3){background:var(--sel-bg);border-radius:8px;margin:0 6px 6px}
+  }
+  del.dd{background:#f6c9c9;color:#7a1f1f;text-decoration:line-through;border-radius:3px}
+  ins.di{background:#c9ecc4;color:#1f5a1a;text-decoration:none;border-radius:3px}
+  :root[data-theme="dark"] del.dd{background:#5a2626;color:#ffd0d0}
+  :root[data-theme="dark"] ins.di{background:#244a22;color:#d4f5cf}
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--tooltip-bg);color:#fff8ec;padding:9px 16px;border-radius:20px;font-size:.9em;box-shadow:var(--shadow);opacity:0;transition:opacity .2s;pointer-events:none;z-index:20000;max-width:90vw;text-align:center}
   .toast.show{opacity:1}
   .menu{position:relative}
@@ -261,6 +287,23 @@
     <div class="mfoot">
       <button class="btn secondary" id="impCancel">Zrušit</button>
       <button class="btn" id="impOk">Importovat</button>
+    </div>
+  </div>
+</div>
+
+<!-- náhled aktualizovaných poznámek -->
+<div class="modal-overlay" id="updModal">
+  <div class="modal-box updbox">
+    <div class="modal-header">
+      <h3 id="updTitle">Poznámky, které se aktualizují</h3>
+      <button class="modal-close" id="updClose" aria-label="Zavřít">✕</button>
+    </div>
+    <p class="hint" style="margin:0 0 8px">Změny jsou zvýrazněné: <del class="dd">odebráno</del> <ins class="di">přidáno</ins>. Odškrtnutím u zdroje můžeš aktualizaci konkrétní poznámky vynechat.</p>
+    <div class="updwrap"><table class="updtab"><thead><tr><th>Zdroj</th><th>Aktuální znění</th><th>Nové znění</th></tr></thead><tbody id="updBody"></tbody></table></div>
+    <div class="mfoot">
+      <button class="btn secondary" id="updAll">Vybrat vše</button>
+      <button class="btn secondary" id="updNone">Zrušit výběr</button>
+      <button class="btn" id="updBack">Hotovo</button>
     </div>
   </div>
 </div>
@@ -1515,6 +1558,7 @@
     try{
       for(const it of items){
         if(it.action !== "new" && it.action !== "upd") continue;
+        if(it.action === "upd" && it.skip) continue;
         const loc = locFor(it, true); const [bt, bi] = blockOf(it);
         let nid = it.noteId;
         if(it.action === "upd"){
@@ -1583,17 +1627,72 @@
       $("impReport").innerHTML = `<p>Soubor <strong>${esc(f.name)}</strong> – ${total} ${pl(total, "řádek", "řádky", "řádků")} s daty:</p>
         <ul style="margin:0 0 8px;padding-left:20px">
           <li>✅ přidá se <strong>${nNew}</strong> ${pl(nNew, "nová poznámka", "nové poznámky", "nových poznámek")}</li>
-          <li>✏️ aktualizuje se <strong>${nUpd}</strong> ${pl(nUpd, "existující poznámka", "existující poznámky", "existujících poznámek")} (změněný text nebo štítky)</li>
+          <li>✏️ aktualizuje se <strong id="updCount">${nUpd}</strong> ${pl(nUpd, "existující poznámka", "existující poznámky", "existujících poznámek")} (změněný text nebo štítky)${nUpd ? ` – <a href="#" id="updShow" style="color:var(--gold-dark);font-weight:700">zobrazit změny</a>` : ""}</li>
           <li>⏭️ přeskočí se <strong>${nDup}</strong> ${pl(nDup, "duplicita", "duplicity", "duplicit")} (už v záloze jsou${c("dupfile") ? ", z toho " + c("dupfile") + " opakovaně v souboru" : ""})</li>
           <li>${impData.errors.length ? "⚠️" : "✔️"} vynechá se <strong>${impData.errors.length}</strong> ${pl(impData.errors.length, "chybný řádek", "chybné řádky", "chybných řádků")}</li>
         </ul>
         ${impData.errors.length ? `<div style="max-height:160px;overflow:auto;background:var(--warn-bg);border-radius:8px;padding:6px 10px;font-size:.88em">${impData.errors.slice(0, 50).map(e => `řádek ${e.line}: ${esc(e.msg)}`).join("<br>")}${impData.errors.length > 50 ? "<br>…" : ""}</div>` : ""}
         <p class="hint" style="margin-top:8px">Nic se nezmění, dokud neklepneš na Importovat. Pak ještě zkontroluj výsledek a ulož novou zálohu.</p>`;
-      $("impOk").disabled = !(nNew + nUpd);
-      $("impOk").textContent = nNew + nUpd ? `Importovat (${nNew + nUpd})` : "Není co importovat";
+      impData.source = f.name;
+      updateImpOk();
+      if($("updShow")) $("updShow").onclick = e => { e.preventDefault(); openUpd(); };
       $("impModal").classList.add("show");
     }catch(e){ console.error(e); toast("Tabulku nelze načíst: " + e.message); }
   };
+  function updateImpOk(){
+    const nNew = impData.items.filter(i => i.action === "new").length;
+    const nUpd = impData.items.filter(i => i.action === "upd" && !i.skip).length;
+    if($("updCount")) $("updCount").textContent = nUpd + (impData.items.some(i => i.action === "upd" && i.skip) ? " (z " + impData.items.filter(i => i.action === "upd").length + ")" : "");
+    $("impOk").disabled = !(nNew + nUpd);
+    $("impOk").textContent = nNew + nUpd ? `Importovat (${nNew + nUpd})` : "Není co importovat";
+  }
+  /* rozdíl po slovech (LCS); u velmi dlouhých textů jen bez zvýraznění */
+  function diffWords(a, b){
+    const A = String(a || "").split(/(\s+)/), B = String(b || "").split(/(\s+)/);
+    if(A.length * B.length > 4e6) return [esc(a), esc(b)];
+    const n = A.length, m = B.length, L = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    let i = 0, j = 0, x = "", y = "";
+    while(i < n && j < m){
+      if(A[i] === B[j]){ x += esc(A[i]); y += esc(B[j]); i++; j++; }
+      else if(L[i + 1][j] >= L[i][j + 1]){ x += /^\s+$/.test(A[i]) ? esc(A[i]) : `<del class="dd">${esc(A[i])}</del>`; i++; }
+      else { y += /^\s+$/.test(B[j]) ? esc(B[j]) : `<ins class="di">${esc(B[j])}</ins>`; j++; }
+    }
+    for(; i < n; i++) x += /^\s+$/.test(A[i]) ? esc(A[i]) : `<del class="dd">${esc(A[i])}</del>`;
+    for(; j < m; j++) y += /^\s+$/.test(B[j]) ? esc(B[j]) : `<ins class="di">${esc(B[j])}</ins>`;
+    return [x, y];
+  }
+  function openUpd(){
+    const ups = impData.items.filter(i => i.action === "upd");
+    $("updTitle").textContent = `Poznámky, které se aktualizují (${ups.length})`;
+    $("updBody").innerHTML = ups.map((it, k) => {
+      const n = q("SELECT * FROM Note WHERE NoteId = ?", [it.noteId])[0] || {};
+      const tagsNow = q("SELECT t.Name FROM TagMap m JOIN Tag t USING (TagId) WHERE m.NoteId = ? ORDER BY t.Name", [it.noteId]).map(r => r.Name);
+      const d = describe(n.LocationId, n.BlockType, n.BlockIdentifier);
+      const [t1, t2] = diffWords(n.Title || "", it.title);
+      const [c1, c2] = diffWords((n.Content || "").trim(), it.text.trim());
+      const tagsNew = it.wantTags == null ? null : it.tags.slice().sort((a, b) => a.localeCompare(b));
+      const tagLine = (arr, other, cls) => arr.length ? arr.map(t => other && !other.includes(t) ? `<${cls === "dd" ? "del" : "ins"} class="${cls}">${esc(t)}</${cls === "dd" ? "del" : "ins"}>` : esc(t)).join(", ") : "—";
+      return `<tr data-k="${k}"${it.skip ? ' class="off"' : ""}>
+        <td><label><input type="checkbox" data-upd="${k}"${it.skip ? "" : " checked"}> <span><strong>${esc(impData.source || "")}</strong><br>řádek ${it.line}</span></label>
+          <span>${locHtml(d)}</span></td>
+        <td><span class="ut">${t1 || "<em>(bez nadpisu)</em>"}</span>${c1}<span class="ug">🏷️ ${tagLine(tagsNow, tagsNew, "dd")}</span></td>
+        <td><span class="ut">${t2 || "<em>(bez nadpisu)</em>"}</span>${c2}<span class="ug">🏷️ ${tagsNew == null ? "<em>beze změny</em>" : tagLine(tagsNew, tagsNow, "di")}</span></td>
+      </tr>`;
+    }).join("");
+    $("updModal").classList.add("show");
+  }
+  $("updBody").addEventListener("change", e => {
+    const cb = e.target.closest("[data-upd]"); if(!cb) return;
+    const it = impData.items.filter(i => i.action === "upd")[+cb.dataset.upd];
+    it.skip = !cb.checked; cb.closest("tr").classList.toggle("off", it.skip); updateImpOk();
+  });
+  const setAllUpd = on => { impData.items.forEach(i => { if(i.action === "upd") i.skip = !on; }); openUpd(); updateImpOk(); };
+  $("updAll").onclick = () => setAllUpd(true);
+  $("updNone").onclick = () => setAllUpd(false);
+  const closeUpd = () => $("updModal").classList.remove("show");
+  $("updClose").onclick = $("updBack").onclick = closeUpd;
+  $("updModal").addEventListener("click", e => { if(e.target === $("updModal")) closeUpd(); });
   const closeImp = () => $("impModal").classList.remove("show");
   $("impClose").onclick = $("impCancel").onclick = closeImp;
   $("impOk").onclick = () => {
@@ -1811,7 +1910,7 @@
   ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
   ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
   drop.addEventListener("drop", e => { const f = e.dataTransfer.files[0]; if(f) openFile(f); });
-  document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeNote(); closeField(); closeSave(); closePl(); closeBulkTag(); closeImp(); } });
+  document.addEventListener("keydown", e => { if(e.key === "Escape"){ if($("updModal").classList.contains("show")){ closeUpd(); return; } closeNote(); closeField(); closeSave(); closePl(); closeBulkTag(); closeImp(); } });
 
   // zpřístupnění pro testy
   window.__jwl = S;
