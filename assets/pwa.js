@@ -8,7 +8,8 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
    smaže offline paměť a stránka se načte znovu. Když to nepomůže, ukáže se tlačítko Obnovit. */
 window.addEventListener("load", () => {
   setTimeout(() => {
-    if(!document.getElementById("themeToggle") || window.BibleGameCommon) return;
+    // jen stránky, které common.js opravdu načítají (např. Pořadí biblických knih má vlastní skript)
+    if(!document.getElementById("themeToggle") || !document.querySelector('script[src*="common.js"]') || window.BibleGameCommon) return;
     const KEY = "bibleSelfHeal";
     async function reset(){
       try{
