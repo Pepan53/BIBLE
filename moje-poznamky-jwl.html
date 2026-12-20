@@ -1546,8 +1546,10 @@
     if(it.kind !== "ind" && loc == null) return [];
     const [bt, bi] = blockOf(it);
     const key = it.title ? ["TRIM(Title) = ?", it.title.trim()] : ["(Title = '' OR Title IS NULL) AND TRIM(Content) = ?", it.text.trim()];
+    // samostatné poznámky: shoda jen při stejném nadpisu I textu (jako JWLManager v12.13 – jinak by se přepsala jiná poznámka se stejným nadpisem)
+    const ws = v => String(v || "").replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "");
     return it.kind === "ind"
-      ? q(`SELECT * FROM Note WHERE LocationId IS NULL AND ${key[0]} AND BlockType = 0`, [key[1]])
+      ? q("SELECT * FROM Note WHERE LocationId IS NULL AND TRIM(IFNULL(Title, ''), char(32, 9, 10, 13)) = ? AND TRIM(IFNULL(Content, ''), char(32, 9, 10, 13)) = ? AND BlockType = 0", [ws(it.title), ws(it.text)])
       : bt === 0 && it.kind === "bible"
         ? q(`SELECT * FROM Note WHERE LocationId = ? AND ${key[0]} AND BlockType IN (0, 1)`, [loc, key[1]])
         : q(`SELECT * FROM Note WHERE LocationId = ? AND ${key[0]} AND BlockType = ? AND BlockIdentifier IS ?`, [loc, key[1], bt, bi]);
