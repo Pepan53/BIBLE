@@ -236,6 +236,7 @@
 </div>
 
 <script src="assets/common.js"></script>
+<script src="assets/bible-refs.js"></script>
 <script>
 (function(){
   /* ---------- nápověda: při prvním otevření text, pak už jen ikonka „?“ ---------- */
@@ -872,7 +873,7 @@ pribuzni:`Ježíšovi příbuzní
   const bg=document.getElementById("sheetBg"), sheet=document.getElementById("sheet");
   let lastFocus=null;
   // odkaz přímo na verše (vyhledávání wol.jw.org), u celé kapitoly na kapitolu
-  function verseUrl(r){ const lab=refLabelClean(r); return /:\d/.test(lab) ? "https://wol.jw.org/cs/wol/l/r29/lp-b?q="+encodeURIComponent(lab.replace(/–/g,"-")).replace(/%20/g,"+") : bibleUrl(r[0],r[1]); }
+  function verseUrl(r){ const lab=refLabelClean(r); const f=window.BibleRefs&&BibleRefs.find(lab), p=f&&f[0]&&f[0].parts.find(x=>x.u); if(p) return p.u; return /:\d/.test(lab) ? "https://wol.jw.org/cs/wol/l/r29/lp-b?q="+encodeURIComponent(lab.replace(/–/g,"-")).replace(/%20/g,"+") : bibleUrl(r[0],r[1]); }
   function refsHtml(refs){ return (refs&&refs.length)?`<div class="refs">${refs.map(r=>`<a href="${verseUrl(r)}" target="_blank" rel="noopener">📖 ${refLabelClean(r)}</a>`).join("")}</div>`:""; }
   function show(html){
     lastFocus=document.activeElement;
