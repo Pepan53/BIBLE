@@ -166,6 +166,11 @@
   dl.facts dt{color:var(--ink-soft)} dl.facts dd{margin:0}
   dl.facts a{color:var(--maroon);cursor:pointer;text-decoration:underline dotted}
   .sheet p{line-height:1.55;margin:10px 0;white-space:pre-line}
+  .sheet p.desc{margin:12px 0 14px;padding:12px 15px;border-radius:12px;border:1px solid var(--border);
+    background:linear-gradient(180deg,color-mix(in srgb,var(--bg-panel) 70%,#fff 30%),color-mix(in srgb,var(--bg-panel) 92%,#000 8%));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 4px rgba(0,0,0,.05),0 2px 6px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.08)}
+  [data-theme="dark"] .sheet p.desc{background:linear-gradient(180deg,color-mix(in srgb,var(--bg-panel) 88%,#fff 12%),color-mix(in srgb,var(--bg-panel) 90%,#000 10%));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08),inset 0 -2px 4px rgba(0,0,0,.25),0 2px 8px rgba(0,0,0,.45)}
   .njv{margin:12px 0;padding:9px 12px 10px;border-radius:12px;background:linear-gradient(135deg,var(--star-bg),var(--bg-panel));border:1.5px solid var(--gold)}
   .njv-h{font-family:var(--heading-font);font-weight:700;color:var(--gold-dark);font-size:.95em;margin-bottom:6px;letter-spacing:.2px}
   .njv a{display:flex;gap:8px;align-items:baseline;padding:5px 0;color:var(--maroon-dark);text-decoration:none;font-size:.92em;line-height:1.35;border-top:1px dashed var(--border)}
@@ -1037,7 +1042,7 @@
     }
     sheet.innerHTML=`<div class="sheet-h"><div><h3 id="sheetTitle">${esc(it.name)}</h3><div class="when">${esc(whenText(it))}${noteDate?`<button class="info-btn" type="button" aria-expanded="false" aria-label="Jak je datum určeno" title="Jak je datum určeno">i</button>`:""}</div>${noteDate?`<div class="dateinfo">${esc(noteDate)}</div>`:""}</div><button class="x" type="button" aria-label="Zavřít">✕</button></div>
       ${media.length?`<div class="media">${media.join("")}</div>`:""}
-      ${noteMain?`<p>${esc(noteMain)}</p>`:""}
+      ${noteMain?`<p class="desc">${esc(noteMain)}</p>`:""}
       ${rows.length?`<dl class="facts">${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`:""}
       ${njvHtml}${wcgHtml}
       ${refs.length?`<div class="refs">${refs.join("")}</div>`:""}
