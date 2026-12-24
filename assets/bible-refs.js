@@ -1,0 +1,178 @@
+/* ============================================================
+   Biblické odkazy na celém webu:
+   – názvy knih ve verších se zkracují podle klíče Překladu nového světa
+     („2. Paralipomenon 25:11–14“ → „2Pa 25:11–14“),
+   – každý odkaz na verš je klikací a vede přímo do wol.jw.org.
+   Funguje automaticky na celé stránce (i na obsahu, který se dokreslí později).
+   Část stránky, kde to nechceš, označ atributem data-norefs.
+   ============================================================ */
+(function(){
+  // [zkratka, plné názvy (regex), počet kapitol]
+  const B = [
+    ["1Mo","1\\.?\\s?Mojžíšova",50],["2Mo","2\\.?\\s?Mojžíšova",40],["3Mo","3\\.?\\s?Mojžíšova",27],
+    ["4Mo","4\\.?\\s?Mojžíšova",36],["5Mo","5\\.?\\s?Mojžíšova",34],["Joz","Jozue",24],["Sd","Soudci",21],
+    ["Rut","Rut",4],["1Sa","1\\.?\\s?Samuelova",31],["2Sa","2\\.?\\s?Samuelova",24],
+    ["1Kr","1\\.?\\s?Královská",22],["2Kr","2\\.?\\s?Královská",25],
+    ["1Pa","1\\.?\\s?Paralipomenon",29],["2Pa","2\\.?\\s?Paralipomenon",36],
+    ["Ezr","Ezra",10],["Ne","Nehemjáš",13],["Es","Ester",10],["Job","Job",42],["Ža","Žalmy|Žalmu|Žalm",150],
+    ["Př","Přísloví",31],["Ka","Kazatel",12],["Pís","Píseň písní|Šalomounova píseň",8],["Iz","Izajáš",66],
+    ["Jer","Jeremjáš",52],["Ná","Nářky",5],["Eze","Ezekiel",48],["Da","Daniel",12],["Oz","Ozeáš",14],
+    ["Joe","Joel",3],["Am","Ámos|Amos",9],["Ob","Obadjáš",1],["Jon","Jonáš",4],["Mi","Micheáš",7],
+    ["Na","Nahum",3],["Hab","Habakuk",3],["Sef","Sefanjáš",3],["Ag","Ageus|Aggeus",2],["Ze","Zecharjáš",14],
+    ["Mal","Malachiáš",4],
+    ["Mt","Matouš",28],["Mr","Marek",16],["Lk","Lukáš",24],["Jan","Jan",21],["Sk","Skutky",28],
+    ["Ří","Římanům",16],["1Ko","1\\.?\\s?Korinťanům",16],["2Ko","2\\.?\\s?Korinťanům",13],["Ga","Galaťanům",6],
+    ["Ef","Efezanům|Efesanům",6],["Flp","Filipanům",4],["Kol","Kolosanům",4],
+    ["1Te","1\\.?\\s?Tesaloničanům",5],["2Te","2\\.?\\s?Tesaloničanům",3],
+    ["1Ti","1\\.?\\s?Timoteovi",6],["2Ti","2\\.?\\s?Timoteovi",4],["Tit","Titovi",3],["Flm","Filemonovi",1],
+    ["Heb","Hebrejcům",13],["Jk","Jakub",5],["1Pe","1\\.?\\s?Petra",5],["2Pe","2\\.?\\s?Petra",3],
+    ["1Ja","1\\.?\\s?Jana",5],["2Ja","2\\.?\\s?Jana",1],["3Ja","3\\.?\\s?Jana",1],["Juda","Juda",1],
+    ["Zj","Zjevení",22]
+  ];
+  const BOOKS = B.map((b,i)=>({ab:b[0], no:i+1, ch:b[2]}));
+  // seznam názvů → kniha (plné názvy i zkratky, delší dřív)
+  const alts = [];
+  B.forEach((b,i)=>{
+    b[1].split("|").forEach(n=>alts.push({src:n, i, full:true}));
+    alts.push({src:b[0].replace(/^(\d)/,"$1\\s?"), i, full:false});
+  });
+  alts.sort((a,b)=>b.src.length-a.src.length);
+  const NAME = "(" + alts.map(a=>"(" + a.src + ")").join("|") + ")";
+  const D = "[-–—]";
+  const PART = "\\d{1,3}(?::\\d{1,3}(?:\\s?" + D + "\\s?\\d{1,3}(?::\\d{1,3})?)?(?:,\\s?\\d{1,3}(?:\\s?" + D + "\\s?\\d{1,3})?)*|(?:,\\s?\\d{1,3}(?![:\\d]))*)";
+  const REF = new RegExp("(?<![\\p{L}\\d])" + NAME + "\\s+(" + PART + "(?:;\\s?" + PART + ")*)", "gu");
+  const QUICK = new RegExp("\\d");
+
+  function bookOf(m){ // m = výsledek REF.exec; zjistí, která alternativa sedla
+    for(let k=0;k<alts.length;k++) if(m[2+k] !== undefined) return {b:BOOKS[alts[k].i], full:alts[k].full};
+    return null;
+  }
+  function url(no, c, v1, c2, v2){
+    let u = "https://wol.jw.org/cs/wol/b/r29/lp-b/nwt/" + no + "/" + c;
+    if(v1) u += "#study=discover&v=" + no + ":" + c + ":" + v1 + (v2 ? "-" + no + ":" + (c2||c) + ":" + v2 : "");
+    return u;
+  }
+  // rozdělí text odkazů („25:11–14; 26:3, 4“) na jednotlivé části s adresou
+  function parts(b, refs){
+    const out = [];
+    refs.split(/(;\s?)/).forEach(seg=>{
+      if(/^;\s?$/.test(seg)){ out.push({t:seg}); return; }
+      let m = seg.match(/^(\d+):(\d+)(?:\s?[-–—]\s?(\d+)(?::(\d+))?)?((?:,\s?\d+(?:\s?[-–—]\s?\d+)?)*)$/);
+      if(m){
+        const c=+m[1], v1=+m[2]; let c2=c, v2=0;
+        if(m[4]){ c2=+m[3]; v2=+m[4]; } else if(m[3]) v2=+m[3];
+        if(m[5]){ const nums=m[5].match(/\d+/g).map(Number); const last=nums[nums.length-1]; if(c2===c && last>Math.max(v1,v2)) v2=last; }
+        out.push({t:seg, u: (c>=1 && c<=b.ch) ? url(b.no, c, v1, c2, v2 && v2!==v1 ? v2 : 0) : null});
+        return;
+      }
+      // jen kapitoly („9, 10“) – u jednokapitolových knih jsou to verše („Juda 14“)
+      const nums = seg.match(/^\d+(?:,\s?\d+)*$/) ? seg.match(/\d+/g).map(Number) : null;
+      if(nums){
+        if(b.ch===1){ const v1=nums[0], v2=nums[nums.length-1]; out.push({t:seg, u:url(b.no,1,v1,1,v2!==v1?v2:0)}); }
+        else if(nums.every(n=>n>=1 && n<=b.ch)){ const segs=seg.split(/(,\s?)/); segs.forEach(s=>out.push(/^\d+$/.test(s)?{t:s,u:url(b.no,+s)}:{t:s})); }
+        else out.push({t:seg});
+        return;
+      }
+      out.push({t:seg});
+    });
+    return out;
+  }
+  // Najde odkazy v textu. Vrací pole {start,end,ab,parts}.
+  function find(text){
+    const res = [];
+    if(!QUICK.test(text)) return res;
+    REF.lastIndex = 0; let m;
+    while((m = REF.exec(text))){
+      const info = bookOf(m); if(!info) continue;
+      let refs = m[m.length-1];
+      const end = m.index + m[0].length;
+      const after = text.slice(end);
+      const chapterOnly = !/:/.test(refs);
+      if(chapterOnly){
+        // „Žalm 51)“ ano, ale „Jan 5 let“ ne
+        if(!/^\s*($|[),.;:!?\]“"]|\s[–-]\s)/.test(after) || /^\s*[.,]\d/.test(after)) continue;
+        if(!info.full) continue;
+      }
+      res.push({start:m.index, end, ab:info.b.ab, name:m[1], refs, parts:parts(info.b, refs)});
+    }
+    return res;
+  }
+  // jen zkrátí názvy (pro text uvnitř existujících odkazů a tlačítek)
+  function abbreviate(text){
+    const f = find(text); if(!f.length) return text;
+    let out = "", pos = 0;
+    f.forEach(r=>{ out += text.slice(pos, r.start) + r.ab + " " + r.refs; pos = r.end; });
+    return out + text.slice(pos);
+  }
+
+  const SKIP = new Set(["SCRIPT","STYLE","TEXTAREA","INPUT","SELECT","OPTION","NOSCRIPT","CODE","PRE","TITLE","TEMPLATE"]);
+  const NOLINK = new Set(["A","BUTTON","LABEL","SUMMARY"]);
+  function mode(node){ // 0 = nic, 1 = jen zkrátit, 2 = zkrátit + odkaz
+    let el = node.nodeType === 1 ? node : node.parentElement, m = 2;
+    for(; el && el !== document.documentElement; el = el.parentElement){
+      if(SKIP.has(el.tagName) || el.namespaceURI === "http://www.w3.org/2000/svg" || el.isContentEditable || el.hasAttribute("data-norefs")) return 0;
+      if(NOLINK.has(el.tagName)) m = 1;
+    }
+    return m;
+  }
+  function doText(tn){
+    const text = tn.nodeValue; if(!text || !QUICK.test(text)) return;
+    const md = mode(tn); if(!md) return;
+    if(md === 1){ const a = abbreviate(text); if(a !== text) tn.nodeValue = a; return; }
+    const f = find(text); if(!f.length) return;
+    const frag = document.createDocumentFragment(); let pos = 0;
+    f.forEach(r=>{
+      frag.appendChild(document.createTextNode(text.slice(pos, r.start)));
+      let first = true;
+      r.parts.forEach(p=>{
+        const label = (first ? r.ab + " " : "") + p.t;
+        if(p.u){
+          const a = document.createElement("a");
+          a.href = p.u; a.target = "_blank"; a.rel = "noopener"; a.className = "bref";
+          a.title = "Otevřít na wol.jw.org"; a.textContent = label;
+          a.addEventListener("click", e=>e.stopPropagation());
+          frag.appendChild(a);
+        }else frag.appendChild(document.createTextNode(label));
+        first = false;
+      });
+      pos = r.end;
+    });
+    frag.appendChild(document.createTextNode(text.slice(pos)));
+    tn.parentNode.replaceChild(frag, tn);
+  }
+  function scan(root){
+    if(!root) return;
+    if(root.nodeType === 3){ doText(root); return; }
+    if(root.nodeType !== 1 && root.nodeType !== 11) return;
+    if(root.nodeType === 1 && mode(root) === 0) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: n => QUICK.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    const list = []; while(w.nextNode()) list.push(w.currentNode);
+    list.forEach(doText);
+  }
+
+  let pending = new Set(), scheduled = false;
+  function flush(){
+    scheduled = false; const nodes = pending; pending = new Set();
+    nodes.forEach(n=>{ if(n.isConnected) scan(n); });
+  }
+  function queue(n){ pending.add(n); if(!scheduled){ scheduled = true; requestAnimationFrame(flush); } }
+
+  function start(){
+    scan(document.body);
+    new MutationObserver(recs=>{
+      recs.forEach(r=>{
+        if(r.type === "characterData") queue(r.target);
+        else r.addedNodes.forEach(n=>{ if(n.nodeType === 1 || n.nodeType === 3) queue(n); });
+      });
+    }).observe(document.body, {childList:true, subtree:true, characterData:true});
+  }
+
+  if(!document.getElementById("brefCss")){
+    const st = document.createElement("style"); st.id = "brefCss";
+    st.textContent = "a.bref{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px;white-space:nowrap}a.bref:hover{text-decoration-color:currentColor}";
+    document.head.appendChild(st);
+  }
+  window.BibleRefs = { find, abbreviate, url, scan, books: BOOKS };
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();
