@@ -9,10 +9,10 @@
 (function(){
   // [zkratka, plné názvy (regex), počet kapitol]
   const B = [
-    ["1Mo","1\\.?\\s?Mojžíšova",50],["2Mo","2\\.?\\s?Mojžíšova",40],["3Mo","3\\.?\\s?Mojžíšova",27],
-    ["4Mo","4\\.?\\s?Mojžíšova",36],["5Mo","5\\.?\\s?Mojžíšova",34],["Joz","Jozue",24],["Sd","Soudci",21],
-    ["Rut","Rut",4],["1Sa","1\\.?\\s?Samuelova",31],["2Sa","2\\.?\\s?Samuelova",24],
-    ["1Kr","1\\.?\\s?Královská",22],["2Kr","2\\.?\\s?Královská",25],
+    ["1Mo","1\\.?\\s?Mojžíšovy?",50],["2Mo","2\\.?\\s?Mojžíšovy?",40],["3Mo","3\\.?\\s?Mojžíšovy?",27],
+    ["4Mo","4\\.?\\s?Mojžíšovy?",36],["5Mo","5\\.?\\s?Mojžíšovy?",34],["Joz","Jozue",24],["Sd","Soudci",21],
+    ["Rut","Rut",4],["1Sa","1\\.?\\s?Samuelovy?",31],["2Sa","2\\.?\\s?Samuelovy?",24],
+    ["1Kr","1\\.?\\s?Královsk[áé]",22],["2Kr","2\\.?\\s?Královsk[áé]",25],
     ["1Pa","1\\.?\\s?Paralipomenon",29],["2Pa","2\\.?\\s?Paralipomenon",36],
     ["Ezr","Ezra",10],["Ne","Nehemjáš",13],["Es","Ester",10],["Job","Job",42],["Ža","Žalmy|Žalmu|Žalm",150],
     ["Př","Přísloví",31],["Ka","Kazatel",12],["Pís","Píseň písní|Šalomounova píseň",8],["Iz","Izajáš",66],
@@ -191,13 +191,107 @@
     if(jwWin){ try{ jwWin.focus(); }catch(e){} return true; }
     return false;
   }
+  // ---------- přepínač „Otevírat v JW Library“ ----------
+  const JWL_KEY = "bibleOpenInJWL";
+  let jwlOn = false; try{ jwlOn = localStorage.getItem(JWL_KEY) === "1"; }catch(e){}
+  const code = (b,c,v) => String(b).padStart(2,"0") + String(c).padStart(3,"0") + String(v).padStart(3,"0");
+  // převede odkaz na wol.jw.org / jw.org na parametry pro JW Library (verš nebo dokument)
+  function jwlParams(u){
+    let m;
+    if(/wol\.jw\.org$/i.test(u.hostname)){
+      if((m = u.pathname.match(/\/wol\/b\/[^/]+\/[^/]+\/[^/]+\/(\d+)\/(\d+)/))){
+        const b = +m[1], c = +m[2];
+        const v = (u.hash.match(/v=(\d+):(\d+):(\d+)(?:-(\d+):(\d+):(\d+))?/) || []);
+        if(v[3]) return "pub=nwt&bible=" + code(b,c,+v[3]) + (v[6] ? "-" + code(+v[4],+v[5],+v[6]) : "");
+        return "pub=nwt&bible=" + code(b,c,1);
+      }
+      if(/\/wol\/l\//.test(u.pathname) && u.searchParams.get("q")){
+        const f = find(u.searchParams.get("q").replace(/-/g,"–")), p = f[0] && f[0].parts.find(x=>x.u);
+        if(p) return jwlParams(new URL(p.u));
+      }
+      if((m = u.pathname.match(/\/wol\/d\/[^/]+\/[^/]+\/(\d{6,})/))) return "docid=" + m[1];
+      return null;
+    }
+    if(/\/finder/.test(u.pathname)){
+      const q = new URLSearchParams(); ["pub","bible","docid","par"].forEach(k=>{ const v = u.searchParams.get(k); if(v) q.set(k, v); });
+      return (q.has("bible") || q.has("docid")) ? q.toString() : null;
+    }
+    return null;
+  }
+  const isWindows = /Windows/i.test(navigator.userAgent);
+  function openInJwl(params){
+    if(isWindows){
+      // aplikace JW Library pro Windows má vlastní typ odkazu
+      const a = document.createElement("a"); a.href = "jwlibrary:///finder?wtlocale=B&" + params;
+      a.setAttribute("data-samestab",""); document.body.appendChild(a); a.click(); a.remove();
+    }else{
+      // Android / iPhone: odkaz jw.org/finder otevře nainstalovanou aplikaci JW Library
+      window.open("https://www.jw.org/finder?srcid=jwlshare&wtlocale=B&prefer=lang&" + params, "_blank", "noopener");
+    }
+  }
+
   document.addEventListener("click", e=>{
     if(e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest && e.target.closest("a[href]"); if(!a || a.hasAttribute("download") || a.hasAttribute("data-samestab")) return;
     let u; try{ u = new URL(a.href, location.href); }catch(err){ return; }
-    if(!JW.test(u.hostname) || !bigScreen()) return;
+    if(!JW.test(u.hostname)) return;
+    if(jwlOn){ const p = jwlParams(u); if(p){ e.preventDefault(); openInJwl(p); return; } }
+    if(!bigScreen()) return;
     if(openJw(u.href)) e.preventDefault();
   }, true);
-  window.BibleRefs = { openJw, find, abbreviate, url, scan, books: BOOKS };
+
+  // tlačítko v záhlaví (vedle 📅 a 🌙); drží se vždy před tlačítkem vzhledu
+  let jwlBtn = null;
+  function syncBtn(){
+    if(!jwlBtn) return;
+    jwlBtn.classList.toggle("on", jwlOn); jwlBtn.setAttribute("aria-pressed", jwlOn ? "true" : "false");
+    const t = jwlOn ? "Verše a publikace se otevírají v aplikaci JW Library (klepnutím vypneš)" : "Otevírat verše a publikace v aplikaci JW Library";
+    jwlBtn.title = t; jwlBtn.setAttribute("aria-label", t);
+  }
+  function fixPadding(){
+    const theme = jwlBtn && jwlBtn.parentElement, header = theme && theme.closest("header");
+    const h1 = header && header.querySelector("h1"); if(!h1) return;
+    const slots = [...header.children].filter(el => el.querySelector && el !== h1 && getComputedStyle(el).position === "absolute" && el.querySelector(".home-btn,.theme-toggle-btn,.daily-text-btn"));
+    if(!slots.length){ h1.style.paddingLeft = h1.style.paddingRight = ""; return; }
+    const left = slots.find(el => el.querySelector(".home-btn")), right = slots.find(el => el.contains(jwlBtn));
+    const lw = left ? left.offsetWidth : 0, rw = right ? right.offsetWidth : 0;
+    if(window.innerWidth <= 480){ h1.style.paddingLeft = (lw + 6) + "px"; h1.style.paddingRight = (rw + 6) + "px"; }
+    else { const w = Math.max(lw, rw) + 10; h1.style.paddingLeft = h1.style.paddingRight = w + "px"; }
+  }
+  function glue(){
+    const theme = document.getElementById("themeToggle"); if(!theme || !jwlBtn) return;
+    if(jwlBtn.nextElementSibling !== theme) theme.parentNode.insertBefore(jwlBtn, theme);
+    fixPadding();
+  }
+  function makeBtn(){
+    const theme = document.getElementById("themeToggle"); if(!theme) return;
+    jwlBtn = document.createElement("button"); jwlBtn.type = "button"; jwlBtn.id = "jwlToggle";
+    jwlBtn.className = "daily-text-btn jwl-btn"; jwlBtn.innerHTML = '<span aria-hidden="true">📲</span>';
+    jwlBtn.addEventListener("click", ()=>{
+      jwlOn = !jwlOn; try{ localStorage.setItem(JWL_KEY, jwlOn ? "1" : "0"); }catch(e){}
+      syncBtn(); toast(jwlOn ? "Verše a publikace se teď otevírají v JW Library" : "Verše a publikace se teď otevírají v okně prohlížeče");
+    });
+    syncBtn(); glue();
+    new MutationObserver(()=>{ if(jwlBtn.nextElementSibling !== theme) glue(); }).observe(document.body, {childList:true, subtree:true});
+    window.addEventListener("resize", fixPadding);
+    window.addEventListener("scroll", ()=>requestAnimationFrame(fixPadding), {passive:true});
+  }
+  let toastEl = null, toastT = 0;
+  function toast(msg){
+    if(!toastEl){ toastEl = document.createElement("div"); toastEl.className = "jwl-toast"; toastEl.setAttribute("role","status"); document.body.appendChild(toastEl); }
+    toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove("show"), 2600);
+  }
+  if(!document.getElementById("jwlCss")){
+    const st = document.createElement("style"); st.id = "jwlCss";
+    st.textContent = ".jwl-btn{right:112px}.jwl-btn span{filter:grayscale(1);opacity:.75;transition:filter .2s,opacity .2s}"
+      + ".jwl-btn.on{background:var(--gold,#c9a227) !important;border-color:var(--gold-dark,#9b7a12) !important}.jwl-btn.on span{filter:none;opacity:1}"
+      + "@media (max-width:480px){.jwl-btn{right:98px}}"
+      + ".jwl-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--bg-panel,#fff);color:var(--ink,#222);border:1.5px solid var(--gold,#c9a227);border-radius:12px;padding:9px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:.92em;z-index:9000;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}"
+      + ".jwl-toast.show{opacity:1;transform:translate(-50%,0)}";
+    document.head.appendChild(st);
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", makeBtn); else makeBtn();
+
+  window.BibleRefs = { openJw, jwlParams, find, abbreviate, url, scan, books: BOOKS };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
