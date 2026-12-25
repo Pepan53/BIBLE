@@ -7,14 +7,16 @@ const AKC = {"ˇ":"\u030C","´":"\u0301","˚":"\u030A","\u02C7":"\u030C","\u00B4
 const mul = (a,b) => [a[0]*b[0]+a[2]*b[1], a[1]*b[0]+a[3]*b[1], a[0]*b[2]+a[2]*b[3], a[1]*b[2]+a[3]*b[3], a[0]*b[4]+a[2]*b[5]+a[4], a[1]*b[4]+a[3]*b[5]+a[5]];
 
 /* jednotlivé znaky strany s přesnou polohou */
-function znaky(ops, OPS, jmenoPisma){
+function znaky(ops, OPS, jmenoPisma, vyrez){
+  // celá Bible má strany s okraji navíc, polohu proto počítám od rohu viditelné části
+  const x0 = vyrez ? vyrez[0] : 0, y0 = vyrez ? vyrez[1] : 0;
   const out = []; const zas = [];
   let ctm=[1,0,0,1,0,0], tm=[1,0,0,1,0,0], lm=tm, f=null, size=1, cs=0, ws=0, hs=1, lead=0, rise=0;
   const posun = (x,y) => { lm = mul(lm,[1,0,0,1,x,y]); tm = lm; };
   const pis = gl => { for(const g of gl){
     if(typeof g === "number"){ tm = mul(tm,[1,0,0,1,-g/1000*size*hs,0]); continue; }
-    const m = mul(ctm, tm), w = (g.width/1000*size + cs + (g.isSpace ? ws : 0))*hs;
-    out.push({ c:g.unicode, x:m[4]+m[2]*rise, y:m[5]+m[3]*rise, s:Math.hypot(m[2],m[3])*size, w:w*Math.hypot(m[0],m[1]), f });
+    const m = mul(ctm, tm), sir = g.width/1000*size*hs, w = sir + (cs + (g.isSpace ? ws : 0))*hs;
+    out.push({ c:g.unicode, x:m[4]+m[2]*rise-x0, y:m[5]+m[3]*rise-y0, s:Math.hypot(m[2],m[3])*size, w:sir*Math.hypot(m[0],m[1]) /* bez prokladu, jinak by zmizely mezery mezi slovy */, f });
     tm = mul(tm,[1,0,0,1,w,0]);
   } };
   ops.fnArray.forEach((fn,i) => { const a = ops.argsArray[i];
@@ -89,7 +91,7 @@ function radky(z){
 
 /* poskládá evangelia: data[kniha][kapitola] = [{v, t, o}]  (o = verš začíná odstavec, znak \n uvnitř = odstavec) */
 function sestav(strany){
-  const data = {}; let kn=-1, kp=0, vs=null, vCislo="", spoj="";
+  const data = {}; let kn=-1, kp=0, vs=null, spoj="", delene=false;
   const pridej = t => { if(vs) vs.t += t; };
   const novy = (c,o) => { const p = data[KNIHY[kn]]?.[kp]; if(p && p.length && vs === p[p.length-1] && !vs.t.trim()){ o = o || vs.o; p.pop(); } vs = {v:c, t:"", o}; ((data[KNIHY[kn]] ||= {})[kp] ||= []).push(vs); };
   function hotovo(){
@@ -102,7 +104,7 @@ function sestav(strany){
     if(s.kniha == null) continue;
     if(kn < 0){ kn = s.kniha; kp = s.kap; }
     for(const r of s.radky){
-      let odst = r.odst;
+      let odst = r.odst && !delene; // rozdělené slovo pokračuje, i když je řádek odsazený
       if(r.kap){
         if(r.kap === 1 && kp !== 1){ kn++; if(kn > 3) return hotovo(); }
         kp = r.kap; novy(1,true); odst = false; spoj = "";
@@ -119,9 +121,9 @@ function sestav(strany){
         pridej(k.m ? " " : k.t);
       }
       // dělení slov na konci řádku
-      spoj = " ";
+      spoj = " "; delene = false;
       if(vs) vs.t = vs.t.replace(/ +$/,"");
-      if(vs && /[\p{L}]-$/u.test(vs.t)){ vs.t = vs.t.slice(0,-1); spoj = ""; }
+      if(vs && /[\p{L}]-$/u.test(vs.t)){ vs.t = vs.t.slice(0,-1); spoj = ""; delene = true; }
     }
   }
   return hotovo();

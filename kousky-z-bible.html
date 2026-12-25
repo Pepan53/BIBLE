@@ -167,7 +167,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="assets/common.js"></script>
-<script src="assets/kousky/jadro.js"></script>
+<script src="assets/kousky/jadro.js?v=16"></script>
 <script src="assets/kousky/videa.js"></script>
 <script>
 (function(){
@@ -204,13 +204,18 @@
       lib.GlobalWorkerOptions.workerSrc = new URL("assets/kousky/pdf.worker.min.mjs", location.href).href;
       const d = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, verbosity: 0 }).promise;
       const strany = []; let start = null, mimo = 0;
-      for(let n = 1; n <= d.numPages; n++){
-        const pg = await d.getPage(n), ops = await pg.getOperatorList();
-        const z = J.znaky(ops, lib.OPS, id => { try{ return pg.commonObjs.get(id).name || id; }catch(e){ return id; } });
+      const cti = async n => { const pg = await d.getPage(n), ops = await pg.getOperatorList();
+        const z = J.znaky(ops, lib.OPS, id => { try{ return pg.commonObjs.get(id).name || id; }catch(e){ return id; } }, pg.view);
+        pg.cleanup(); return z; };
+      // v celé Bibli začíná Matouš kolem strany 1227, tak to zkusím nejdřív tam
+      let od = 1;
+      if(d.numPages > 1240){ msg("Hledám evangelia…");
+        for(let n = 1220; n <= 1236; n++) if(J.zahlavi(await cti(n))){ if(n > 1220) od = n; break; } }
+      for(let n = od; n <= d.numPages; n++){
+        const z = await cti(n);
         const h = J.zahlavi(z); if(h && !start) start = h;
         // ukládám jen hotové řádky, ne všechny znaky – šetří paměť u celé Bible
         if(start) strany.push({ radky: J.radky(z), kniha: start.kniha, kap: start.kap });
-        pg.cleanup();
         // pět stran po sobě bez záhlaví evangelia = za Janem, dál není co číst
         mimo = h ? 0 : mimo + 1; if(start && mimo >= 5) break;
         $("prubeh").value = Math.round(n / d.numPages * 100); msg((start ? "Čtu evangelia, strana " : "Hledám evangelia, strana ") + n + " z " + d.numPages + "…");
