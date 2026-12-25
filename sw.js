@@ -3,7 +3,7 @@
    – Obrázky odjinud (jw.org, YouTube náhledy): uloží se, jakmile je jednou uvidíš.
    – Tabulka Osy dějin (Google Sheets): nejdřív internet, bez internetu poslední stažená verze.
    Při přidání nového souboru na web ho dopiš do seznamu CORE a zvyš číslo VERZE. */
-const VERZE = "v16";
+const VERZE = "v17";
 const CORE_CACHE = "bible-core-" + VERZE;
 const IMG_CACHE = "bible-img";
 const DATA_CACHE = "bible-data";

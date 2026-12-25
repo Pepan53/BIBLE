@@ -65,8 +65,8 @@
   .zaz li+li{border-top:1px solid var(--border)}
   .zaz time{color:var(--ink-soft);font-size:.9em;font-variant-numeric:tabular-nums;min-width:3em}
   .zaz span{flex:1}
-  .zaz button{min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;border-radius:10px;color:var(--ink-soft);cursor:pointer}
-  .zaz button:hover{background:var(--hover-tint);color:var(--red)}
+  .zaz button{min-height:44px;padding:0 10px;background:none;border:0;border-radius:10px;color:var(--red);font:inherit;font-size:.9em;cursor:pointer}
+  .zaz button:hover{background:var(--hover-tint)}
   .den .btn{margin-top:10px}
   #historie{margin-top:16px}
   /* rozložený Fold, tablet a počítač: verše vlevo, kalendář vpravo a při posouvání zůstává vidět */
@@ -84,6 +84,7 @@
     .kal-h h2{font-size:1.02em}
     .zaz li{flex-wrap:wrap;gap:0 8px;padding:4px 0}
     .zaz time{min-width:2.6em}
+    .zaz button{padding:0 6px}
     .pozice select{min-width:66px}
     .akce .kop{flex-basis:160px}
   }
@@ -166,6 +167,7 @@
 <div class="toast" id="toast" role="status"></div>
 
 <script src="assets/common.js"></script>
+<script src="assets/bible-refs.js"></script>
 <script src="assets/kousky/jadro.js?v=16"></script>
 <script src="assets/kousky/videa.js"></script>
 <script>
@@ -234,7 +236,6 @@
   /* ---------- historie ---------- */
   // záznam: { t: čas zkopírování, u: „Matouš 7:15–29“ }
   let hist = [], vyb = denKlic(new Date()), mesic = new Date(new Date().getFullYear(), new Date().getMonth(), 1), smazane = null;
-  const KOS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>';
   function denKlic(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function nactiHist(){ try{ const h = JSON.parse(localStorage.getItem(KLIC_H)); return Array.isArray(h) ? h.filter(x => x && x.t && x.u) : []; }catch(e){ return []; } }
   function ulozHist(){ try{ localStorage.setItem(KLIC_H, JSON.stringify(hist)); }catch(e){ toast("Historii se nepodařilo uložit"); } }
@@ -261,10 +262,11 @@
     o.appendChild(el("h3", "", new Date(r, m - 1, d).toLocaleDateString("cs", { weekday: "long", day: "numeric", month: "long" })));
     if(!z.length) o.appendChild(el("p", "", "Nic zkopírovaného."));
     const ul = el("ul", "zaz");
-    z.forEach(x => { const li = el("li"), b = el("button"); b.innerHTML = KOS; b.title = "Smazat"; b.setAttribute("aria-label", "Smazat " + x.u); b.onclick = () => smaz([x]);
+    z.forEach(x => { const li = el("li"), b = el("button", "", "Smazat"); b.setAttribute("aria-label", "Smazat " + x.u); b.onclick = () => smaz([x]);
       li.append(el("time", "", new Date(x.t).toLocaleTimeString("cs", { hour: "numeric", minute: "2-digit" })), el("span", "", x.u), b); ul.appendChild(li); });
     if(z.length) o.appendChild(ul);
-    if(smazane){ const b = el("button", "btn", "Vrátit smazané"); b.onclick = () => { hist = nactiHist().concat(smazane); smazane = null; ulozHist(); kresliHist(); }; o.appendChild(b); }
+    if(z.length > 1){ const b = el("button", "btn secondary", "Smazat celý den"); b.onclick = () => smaz(z); o.appendChild(b); }
+    if(smazane){ const b = el("button", "btn", "Vrátit smazané"); b.style.marginRight = "8px"; b.onclick = () => { hist = nactiHist().concat(smazane); smazane = null; ulozHist(); kresliHist(); }; o.insertBefore(b, o.querySelector(".btn")); }
   }
   $("mPred").onclick = () => { mesic = new Date(mesic.getFullYear(), mesic.getMonth() - 1, 1); kresliHist(); };
   $("mDal").onclick = () => { mesic = new Date(mesic.getFullYear(), mesic.getMonth() + 1, 1); kresliHist(); };
