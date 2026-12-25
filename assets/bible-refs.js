@@ -9,14 +9,14 @@
 (function(){
   // [zkratka, plné názvy (regex), počet kapitol]
   const B = [
-    ["1Mo","1\\.?\\s?Mojžíšovy?",50],["2Mo","2\\.?\\s?Mojžíšovy?",40],["3Mo","3\\.?\\s?Mojžíšovy?",27],
-    ["4Mo","4\\.?\\s?Mojžíšovy?",36],["5Mo","5\\.?\\s?Mojžíšovy?",34],["Joz","Jozue",24],["Sd","Soudci",21],
-    ["Rut","Rut",4],["1Sa","1\\.?\\s?Samuelovy?",31],["2Sa","2\\.?\\s?Samuelovy?",24],
+    ["1Mo","1\\.?\\s?Mojžíšov[ay]",50],["2Mo","2\\.?\\s?Mojžíšov[ay]",40],["3Mo","3\\.?\\s?Mojžíšov[ay]",27],
+    ["4Mo","4\\.?\\s?Mojžíšov[ay]",36],["5Mo","5\\.?\\s?Mojžíšov[ay]",34],["Joz","Jozue",24],["Sd","Soudci",21],
+    ["Rut","Rut",4],["1Sa","1\\.?\\s?Samuelov[ay]",31],["2Sa","2\\.?\\s?Samuelov[ay]",24],
     ["1Kr","1\\.?\\s?Královsk[áé]",22],["2Kr","2\\.?\\s?Královsk[áé]",25],
     ["1Pa","1\\.?\\s?Paralipomenon",29],["2Pa","2\\.?\\s?Paralipomenon",36],
-    ["Ezr","Ezra",10],["Ne","Nehemjáš",13],["Es","Ester",10],["Job","Job",42],["Ža","Žalmy|Žalmu|Žalm",150],
+    ["Ezr","Ezra",10],["Ne","Nehemjáš|Nehemiáš",13],["Es","Ester",10],["Job","Job",42],["Ža","Žalmy|Žalmu|Žalm",150],
     ["Př","Přísloví",31],["Ka","Kazatel",12],["Pís","Píseň písní|Šalomounova píseň",8],["Iz","Izajáš",66],
-    ["Jer","Jeremjáš",52],["Ná","Nářky",5],["Eze","Ezekiel",48],["Da","Daniel",12],["Oz","Ozeáš",14],
+    ["Jer","Jeremjáš|Jeremiáš",52],["Ná","Nářky",5],["Eze","Ezekiel",48],["Da","Daniel",12],["Oz","Ozeáš",14],
     ["Joe","Joel",3],["Am","Ámos|Amos",9],["Ob","Obadjáš",1],["Jon","Jonáš",4],["Mi","Micheáš",7],
     ["Na","Nahum",3],["Hab","Habakuk",3],["Sef","Sefanjáš",3],["Ag","Ageus|Aggeus",2],["Ze","Zecharjáš",14],
     ["Mal","Malachiáš",4],
