@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kousky z Bible — verše ke zkopírování</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📖</text></svg>">
+<link rel="stylesheet" href="assets/common.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#7a2e2e">
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none !important}
+  :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Verdana,Arial,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:22px 14px 60px}
+  .home-btn,.theme-toggle-btn,.daily-text-btn{position:absolute}
+  header{text-align:center;padding:10px 0 0}
+  h1{font-family:var(--heading-font);color:var(--maroon-dark);margin:6px 0;font-size:1.9em;line-height:1.15}
+  .lead{color:var(--ink-soft);max-width:36em;margin:0 auto 16px;line-height:1.5;font-size:.95em}
+  .panel{background:var(--bg-panel);border:1.5px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px;margin-bottom:16px}
+  .btn{background:linear-gradient(135deg,#f1e6ce,#e7d5a8);color:var(--maroon-dark);font:inherit;font-weight:700;border:1px solid var(--border);border-radius:10px;padding:0 16px;min-height:44px;font-size:.95em;cursor:pointer}
+  .btn.secondary{background:var(--bg-panel);color:var(--ink-soft);font-weight:600}
+  :root[data-theme="dark"] .btn:not(.secondary){background:linear-gradient(135deg,#4a3c22,#3a2f1a);color:var(--gold)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .nahrat p{margin:0 0 12px;line-height:1.5}
+  .msg{margin:12px 0 0;font-size:.92em;color:var(--ink-soft)}
+  .msg:empty{display:none}
+  .msg.err{color:var(--red)}
+  progress{width:100%;height:10px;margin-top:12px;accent-color:var(--gold)}
+
+  .pozice{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
+  .pozice label{display:flex;flex-direction:column;gap:4px;font-size:.8em;color:var(--ink-soft)}
+  .pozice select{height:44px;border:1.5px solid var(--border);border-radius:10px;background:var(--item-bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px;min-width:74px}
+  .rm{margin-left:auto;background:none;border:0;color:var(--ink-soft);min-width:44px;height:44px;font-size:1.05em;cursor:pointer;border-radius:10px}
+  .rm:hover{background:var(--hover-tint)}
+  .akce{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
+  .akce .kop{flex:1 1 200px}
+  .text h2{font-family:var(--heading-font);font-size:1.2em;color:var(--maroon-dark);margin:4px 0 10px}
+  .text p{margin:0 0 .85em;line-height:1.6;font-family:var(--heading-font);font-size:1.03em}
+  .text b{color:var(--gold-dark);font-size:.85em}
+  .odk{font-size:.82em;line-height:1.5;overflow-wrap:anywhere;border-top:1px solid var(--border);padding-top:10px}
+  .odk a{color:var(--gold-dark);display:block;margin-bottom:6px}
+  .dole{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .kal-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .kal-h h2{flex:1;text-align:center;margin:0;font-family:var(--heading-font);font-size:1.15em;color:var(--maroon-dark)}
+  .kal-h button{min-width:44px;min-height:44px;background:none;border:1.5px solid var(--border);border-radius:10px;color:var(--gold-dark);font-size:1.2em;cursor:pointer}
+  .kal-h button:disabled{opacity:.35;cursor:default}
+  .kal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .kal span{text-align:center;font-size:.78em;color:var(--ink-soft);padding:4px 0}
+  .kal button{min-height:46px;padding:0;border:1.5px solid transparent;border-radius:10px;background:none;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+  .kal button:hover{background:var(--hover-tint)}
+  .kal button.ma{background:var(--green-bg);font-weight:700}
+  .kal button.ma small{color:var(--green)}
+  .kal button.dnes{border-color:var(--border)}
+  .kal button.vyb{border-color:var(--maroon)}
+  .kal small{font-size:.68em;font-weight:600}
+  .kal-h button:focus-visible,.kal button:focus-visible,.zaz button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .den{margin-top:14px;border-top:1px solid var(--border);padding-top:12px}
+  .den h3{margin:0 0 6px;font-size:1em}
+  .den p{margin:0;color:var(--ink-soft);font-size:.92em}
+  .zaz{list-style:none;margin:0;padding:0}
+  .zaz li{display:flex;align-items:center;gap:12px;min-height:46px}
+  .zaz li+li{border-top:1px solid var(--border)}
+  .zaz time{color:var(--ink-soft);font-size:.9em;font-variant-numeric:tabular-nums;min-width:3em}
+  .zaz span{flex:1}
+  .zaz button{min-height:44px;padding:0 10px;background:none;border:0;border-radius:10px;color:var(--red);font:inherit;font-size:.9em;cursor:pointer}
+  .zaz button:hover{background:var(--hover-tint)}
+  .den .btn{margin-top:10px}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--tooltip-bg);color:#fff8ec;padding:9px 16px;border-radius:20px;font-size:.9em;box-shadow:var(--shadow);opacity:0;transition:opacity .2s;pointer-events:none;z-index:9000;max-width:92vw;text-align:center}
+  .toast.show{opacity:1}
+  footer{text-align:center;color:var(--ink-soft);font-size:.78em;margin-top:40px;line-height:1.5}
+  @media (max-width:480px){ h1{font-size:1.6em} .pozice label:first-child{flex:1} .pozice select{width:100%} }
+</style>
+<script src="assets/pwa.js" defer></script>
+</head>
+<body>
+<a class="home-btn" id="homeBtn" href="index.html" title="Zpět na rozcestník" aria-label="Zpět na rozcestník">🏠</a>
+<button class="theme-toggle-btn" id="themeToggle" title="Přepnout vzhled" aria-label="Přepnout vzhled">🌙</button>
+<button class="daily-text-btn" id="dailyTextBtn" title="Denní text" aria-label="Denní text">📅</button>
+
+<div class="modal-overlay daily-text-modal" id="dailyTextModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <button class="modal-close" id="dailyTextClose" aria-label="Zavřít">✕</button>
+    </div>
+    <div class="daily-text-row">
+      <div class="daily-text-icon" id="dailyTextIcon" role="button" tabindex="0" aria-label="Co znázorňuje ikona"></div>
+      <div class="daily-text-word-col">
+        <p class="daily-text-word" id="dailyTextWord"></p>
+        <div class="daily-text-nav">
+          <button class="daily-text-nav-btn" id="dailyTextPrev" aria-label="Předchozí den">‹</button>
+          <button class="daily-text-nav-btn" id="dailyTextNext" aria-label="Další den">›</button>
+        </div>
+      </div>
+    </div>
+    <p class="daily-text-icon-desc" id="dailyTextIconDesc"></p>
+    <hr class="daily-text-divider" />
+    <h3 id="dailyTextTitle" class="daily-text-date">Denní text</h3>
+    <p class="hint" style="margin:0 0 16px;">Už sis dnes přečetl(a) denní text z <strong>wol.jw.org</strong>?</p>
+    <div class="daily-text-toolbar">
+      <button class="action" id="dailyTextYes">Ano</button>
+      <button class="action secondary" id="dailyTextReadBtn">Přečíst</button>
+      <button class="action secondary" id="dailyTextLater">Později</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <h1>Kousky z Bible</h1>
+    <p class="lead">Zkopíruj úsek a posuň se na další. Každá řada si pamatuje, kde jsi skončil.</p>
+  </header>
+
+  <section class="panel nahrat" id="nahrat" hidden>
+    <p>Nejdřív vyber své PDF s evangelii (Překlad nového světa). Stačí jednou. Text zůstane jen v tomto prohlížeči a nikam se neodešle.</p>
+    <button class="btn" id="vybrat">Vybrat PDF</button>
+    <button class="btn secondary" id="zrusit" hidden>Zpět</button>
+    <input type="file" id="soubor" accept="application/pdf,.pdf" hidden>
+    <progress id="prubeh" max="100" value="0" hidden aria-label="Průběh načítání"></progress>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+
+  <main id="rady"></main>
+  <div class="dole" id="dole" hidden>
+    <button class="btn secondary" id="pridat">Přidat řadu</button>
+    <button class="btn secondary" id="jine">Nahrát jiné PDF</button>
+  </div>
+
+  <section class="panel" id="historie" aria-label="Historie" hidden style="margin-top:16px">
+    <div class="kal-h">
+      <button id="mPred" aria-label="Předchozí měsíc">‹</button>
+      <h2 id="mNazev" aria-live="polite"></h2>
+      <button id="mDal" aria-label="Další měsíc">›</button>
+    </div>
+    <div class="kal" id="kal"></div>
+    <div class="den" id="den"></div>
+  </section>
+
+  <footer>Aplikace nesbírá žádná data. Všechna jsou uložena jen ve tvém prohlížeči. <a href="mailto:pepan53@postme.cz" title="Napsat e-mail: pepan53@postme.cz" aria-label="Napsat e-mail" style="text-decoration:none">✉️</a></footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="assets/common.js"></script>
+<script src="assets/kousky/jadro.js"></script>
+<script src="assets/kousky/videa.js"></script>
+<script>
+(function(){
+  "use strict";
+  const J = window.UsekyJadro, V = window.USEKY_VIDEA || {}, $ = id => document.getElementById(id);
+  const KLIC = "useky_rady", KLIC_H = "useky_historie", MAX_RAD = 3;
+  let data = null, rady = [];
+
+  /* ---------- uložení v prohlížeči ---------- */
+  function db(){ return new Promise((ok, ne) => { const r = indexedDB.open("useky-z-bible", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("text"); r.onsuccess = () => ok(r.result); r.onerror = () => ne(r.error); }); }
+  async function dbGet(){ try{ const d = await db(); return await new Promise((ok, ne) => { const q = d.transaction("text").objectStore("text").get("evangelia"); q.onsuccess = () => ok(q.result || null); q.onerror = () => ne(q.error); }); }catch(e){ return null; } }
+  async function dbSet(x){ try{ const d = await db(); await new Promise((ok, ne) => { const t = d.transaction("text", "readwrite"); t.objectStore("text").put(x, "evangelia"); t.oncomplete = ok; t.onerror = () => ne(t.error); });
+    if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); return true; }catch(e){ return false; } }
+  function uloz(){ try{ localStorage.setItem(KLIC, JSON.stringify(rady)); }catch(e){} }
+  function nactiRady(){
+    try{ const r = JSON.parse(localStorage.getItem(KLIC)); if(Array.isArray(r) && r.length) return r.slice(0, MAX_RAD); }catch(e){}
+    return [{ kniha:"Matouš", kap:7, vers:15, zpet:[] }, { kniha:"Matouš", kap:27, vers:28, zpet:[] }];
+  }
+
+  let tt; function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => el.classList.remove("show"), 2600); }
+  function msg(t, err){ $("msg").textContent = t; $("msg").classList.toggle("err", !!err); }
+  async function kopiruj(t){
+    try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
+    const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;top:0;opacity:0"; document.body.appendChild(ta); ta.select();
+    let ok = false; try{ ok = document.execCommand("copy"); }catch(e){} ta.remove(); return ok;
+  }
+
+  /* ---------- načtení PDF ---------- */
+  async function nacti(f){
+    $("vybrat").disabled = true; $("prubeh").hidden = false; $("prubeh").value = 0; msg("Načítám PDF…");
+    try{
+      const lib = await import("./assets/kousky/pdf.min.mjs");
+      lib.GlobalWorkerOptions.workerSrc = new URL("assets/kousky/pdf.worker.min.mjs", location.href).href;
+      const d = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, verbosity: 0 }).promise;
+      const strany = []; let start = null;
+      for(let n = 1; n <= d.numPages; n++){
+        const pg = await d.getPage(n), ops = await pg.getOperatorList();
+        const z = J.znaky(ops, lib.OPS, id => { try{ return pg.commonObjs.get(id).name || id; }catch(e){ return id; } });
+        const h = start ? null : J.zahlavi(z); if(h) start = h;
+        if(start) strany.push({ znaky: z, kniha: start.kniha, kap: start.kap });
+        pg.cleanup();
+        $("prubeh").value = Math.round(n / d.numPages * 100); msg("Čtu stranu " + n + " z " + d.numPages + "…");
+      }
+      const nove = J.sestav(strany);
+      const pocet = Object.values(nove).reduce((a, k) => a + Object.values(k).reduce((b, c) => b + c.length, 0), 0);
+      if(pocet < 20) throw { user: "V tomhle PDF jsem verše nenašel. Potřebuji evangelia z tištěné úpravy Překladu nového světa." };
+      data = nove;
+      const ok = await dbSet(data);
+      msg(""); zobraz();
+      toast(ok ? "Načteno " + pocet.toLocaleString("cs") + " veršů" : "Načteno, ale prohlížeč text neuložil. Příště ho bude potřeba nahrát znovu.");
+    }catch(e){ msg(e && e.user || "PDF se nepodařilo přečíst. Zkus ho vybrat znovu.", true); if(!(e && e.user)) console.error(e); }
+    $("vybrat").disabled = false; $("prubeh").hidden = true; $("soubor").value = "";
+  }
+
+  /* ---------- historie ---------- */
+  // záznam: { t: čas zkopírování, u: „Matouš 7:15–29“ }
+  let hist = [], vyb = denKlic(new Date()), mesic = new Date(new Date().getFullYear(), new Date().getMonth(), 1), smazane = null;
+  function denKlic(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function nactiHist(){ try{ const h = JSON.parse(localStorage.getItem(KLIC_H)); return Array.isArray(h) ? h.filter(x => x && x.t && x.u) : []; }catch(e){ return []; } }
+  function ulozHist(){ try{ localStorage.setItem(KLIC_H, JSON.stringify(hist)); }catch(e){ toast("Historii se nepodařilo uložit"); } }
+  function zapis(u){ hist = nactiHist(); const d = new Date(); hist.push({ t: d.getTime(), u }); ulozHist(); smazane = null; vyb = denKlic(d); mesic = new Date(d.getFullYear(), d.getMonth(), 1); kresliHist(); }
+  function smaz(z){ hist = nactiHist().filter(x => !z.some(y => y.t === x.t && y.u === x.u)); smazane = z; ulozHist(); kresliHist(); }
+  function kresliHist(){
+    const dny = {}; hist.forEach(x => (dny[denKlic(new Date(x.t))] ||= []).push(x));
+    const n = mesic.toLocaleDateString("cs", { month: "long", year: "numeric" }); $("mNazev").textContent = n[0].toUpperCase() + n.slice(1);
+    const ted = new Date(); $("mDal").disabled = mesic >= new Date(ted.getFullYear(), ted.getMonth(), 1);
+    const k = $("kal"); k.innerHTML = ""; ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].forEach(x => k.appendChild(el("span", "", x)));
+    const pocet = new Date(mesic.getFullYear(), mesic.getMonth() + 1, 0).getDate();
+    for(let i = 1; i <= pocet; i++){
+      const d = new Date(mesic.getFullYear(), mesic.getMonth(), i), kl = denKlic(d), z = dny[kl] || [], b = el("button", "", i);
+      if(i === 1) b.style.gridColumnStart = (d.getDay() + 6) % 7 + 1;
+      if(z.length){ b.classList.add("ma"); b.appendChild(el("small", "", z.length + "×")); }
+      if(kl === denKlic(ted)) b.classList.add("dnes");
+      if(kl === vyb){ b.classList.add("vyb"); b.setAttribute("aria-pressed", "true"); }
+      b.setAttribute("aria-label", d.toLocaleDateString("cs", { day: "numeric", month: "long" }) + ", zkopírováno: " + z.length);
+      b.onclick = () => { vyb = kl; smazane = null; kresliHist(); };
+      k.appendChild(b);
+    }
+    const o = $("den"); o.innerHTML = "";
+    const [r, m, d] = vyb.split("-").map(Number), z = (dny[vyb] || []).sort((a, b) => a.t - b.t);
+    o.appendChild(el("h3", "", new Date(r, m - 1, d).toLocaleDateString("cs", { weekday: "long", day: "numeric", month: "long" })));
+    if(!z.length) o.appendChild(el("p", "", "Nic zkopírovaného."));
+    const ul = el("ul", "zaz");
+    z.forEach(x => { const li = el("li"), b = el("button", "", "Smazat"); b.setAttribute("aria-label", "Smazat " + x.u); b.onclick = () => smaz([x]);
+      li.append(el("time", "", new Date(x.t).toLocaleTimeString("cs", { hour: "numeric", minute: "2-digit" })), el("span", "", x.u), b); ul.appendChild(li); });
+    if(z.length) o.appendChild(ul);
+    if(z.length > 1){ const b = el("button", "btn secondary", "Smazat celý den"); b.onclick = () => smaz(z); o.appendChild(b); }
+    if(smazane){ const b = el("button", "btn", "Vrátit smazané"); b.style.marginRight = "8px"; b.onclick = () => { hist = nactiHist().concat(smazane); smazane = null; ulozHist(); kresliHist(); }; o.insertBefore(b, o.querySelector(".btn")); }
+  }
+  $("mPred").onclick = () => { mesic = new Date(mesic.getFullYear(), mesic.getMonth() - 1, 1); kresliHist(); };
+  $("mDal").onclick = () => { mesic = new Date(mesic.getFullYear(), mesic.getMonth() + 1, 1); kresliHist(); };
+
+  /* ---------- řady ---------- */
+  function oprav(r){
+    if(!data[r.kniha]) r.kniha = J.KNIHY.find(k => data[k]);
+    const ks = Object.keys(data[r.kniha]).map(Number);
+    if(!ks.includes(r.kap)) r.kap = ks[0];
+    const vs = data[r.kniha][r.kap].map(x => x.v);
+    if(!vs.includes(r.vers)) r.vers = vs.find(x => x > r.vers) || vs[0];
+    if(!Array.isArray(r.zpet)) r.zpet = [];
+  }
+  function volby(sel, arr, val){ arr.forEach(x => { const o = document.createElement("option"); o.value = o.textContent = x; sel.appendChild(o); }); sel.value = val; }
+  function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+
+  function karta(r, i){
+    const k = el("section", "panel"); k.setAttribute("aria-label", "Řada " + (i + 1));
+    const p = el("div", "pozice");
+    const pole = (nazev, arr, val, zmena) => { const l = el("label", "", nazev), s = document.createElement("select"); volby(s, arr, val); s.onchange = () => { zmena(s.value); r.konec = false; r.zpet = []; oprav(r); uloz(); prekresli(i); }; l.appendChild(s); p.appendChild(l); };
+    pole("Kniha", J.KNIHY.filter(x => data[x]), r.kniha, v => { r.kniha = v; r.kap = +Object.keys(data[v])[0]; r.vers = 1; });
+    pole("Kapitola", Object.keys(data[r.kniha]), r.kap, v => { r.kap = +v; r.vers = 1; });
+    pole("Od verše", data[r.kniha][r.kap].map(x => x.v), r.vers, v => { r.vers = +v; });
+    if(rady.length > 1){ const x = el("button", "rm", "✕"); x.title = "Odebrat řadu"; x.setAttribute("aria-label", "Odebrat řadu " + (i + 1)); x.onclick = () => { rady.splice(i, 1); uloz(); zobraz(); }; p.appendChild(x); }
+    k.appendChild(p);
+
+    const a = el("div", "akce"), kop = el("button", "btn kop", "Kopírovat a posunout"), z = el("button", "btn secondary", "Předchozí");
+    z.disabled = !r.zpet.length;
+    z.onclick = () => { const q = r.zpet.pop(); if(q){ [r.kniha, r.kap, r.vers] = q; r.konec = false; uloz(); prekresli(i); } };
+    a.append(kop, z); k.appendChild(a);
+    if(r.konec){ kop.disabled = true; k.appendChild(el("p", "msg", "Evangelia jsou dočtená. Vyber nový začátek.")); return k; }
+
+    const u = J.usek(data, r.kniha, r.kap, r.vers), odk = J.odkazy(V, r.kniha, r.kap, u);
+    const t = el("div", "text"); t.appendChild(el("h2", "", J.nadpis(r.kniha, r.kap, u)));
+    J.odstavce(u).forEach(o => { const e = el("p"); o.forEach((x, n) => { if(n) e.append(" "); if(x.v) e.append(el("b", "", x.v), " "); e.append(x.t); }); t.appendChild(e); });
+    if(odk.length){ const o = el("div", "odk"); odk.forEach(h => { const l = el("a", "", h); l.href = h; l.target = "_blank"; l.rel = "noopener"; o.appendChild(l); }); t.appendChild(o); }
+    k.appendChild(t);
+    kop.onclick = async () => {
+      const nad = J.nadpis(r.kniha, r.kap, u);
+      if(!await kopiruj(J.zprava(r.kniha, r.kap, u, odk))){ toast("Kopírování se nepovedlo"); return; }
+      const d = J.dalsi(data, r.kniha, r.kap, u[u.length - 1].v);
+      r.zpet.push([r.kniha, r.kap, r.vers]); r.zpet = r.zpet.slice(-30);
+      if(d){ r.kniha = d.kniha; r.kap = d.kap; r.vers = d.vers; } else r.konec = true;
+      uloz(); prekresli(i); toast("Zkopírováno: " + nad); zapis(nad);
+    };
+    return k;
+  }
+  function prekresli(i){ $("rady").children[i].replaceWith(karta(rady[i], i)); }
+  function zobraz(){
+    const m = !!data; $("historie").hidden = !m && !hist.length; $("nahrat").hidden = m; $("dole").hidden = !m; $("zrusit").hidden = true; $("rady").innerHTML = "";
+    if(!m) return;
+    rady.forEach((r, i) => { oprav(r); $("rady").appendChild(karta(r, i)); });
+    $("pridat").hidden = rady.length >= MAX_RAD;
+  }
+
+  $("vybrat").onclick = () => $("soubor").click();
+  $("soubor").onchange = e => { const f = e.target.files[0]; if(f) nacti(f); };
+  $("jine").onclick = () => { $("nahrat").hidden = false; $("zrusit").hidden = false; msg(""); $("nahrat").scrollIntoView({ block: "center" }); };
+  $("zrusit").onclick = () => { $("nahrat").hidden = true; };
+  $("pridat").onclick = () => { rady.push({ kniha: J.KNIHY.find(k => data[k]), kap: 1, vers: 1, zpet: [] }); uloz(); zobraz(); $("rady").lastChild.scrollIntoView({ block: "start", behavior: "smooth" }); };
+
+  rady = nactiRady(); hist = nactiHist(); kresliHist();
+  dbGet().then(d => { data = d; zobraz(); });
+})();
+</script>
+<script src="assets/nav-dock.js"></script>
+</body>
+</html>

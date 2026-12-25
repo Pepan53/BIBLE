@@ -15,6 +15,8 @@ osa-dejin.html       — Osa dějin (svislá časová osa, data z Google tabulky
 celosvetova-zprava.html — Celosvětová zpráva (přehled podle zemí + grafy)
 titulky-videi.html   — Titulky videí (titulky a přepis videí z JW.ORG, výběr úseku, přehrávač)
 moje-poznamky-jwl.html — Moje poznámky JWL (záloha JW Library: poznámky, zvýraznění, úpravy, nová záloha)
+kousky-z-bible.html   — Kousky z Bible (verše z vlastního PDF po částech ke zkopírování, odkazy na videa, kalendář historie)
+assets/kousky/        — PDF.js (Apache 2.0), čtení PDF a tabulka videí k veršům
 assets/jwl/          — sql.js, JSZip (MIT) a data jazyků/publikací z JWLManageru (MIT)
 ```
 
