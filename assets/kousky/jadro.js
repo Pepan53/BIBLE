@@ -101,7 +101,7 @@ function sestav(strany){
   for(const s of strany){
     if(s.kniha == null) continue;
     if(kn < 0){ kn = s.kniha; kp = s.kap; }
-    for(const r of radky(s.znaky)){
+    for(const r of s.radky){
       let odst = r.odst;
       if(r.kap){
         if(r.kap === 1 && kp !== 1){ kn++; if(kn > 3) return hotovo(); }

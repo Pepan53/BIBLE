@@ -68,6 +68,26 @@
   .zaz button{min-height:44px;padding:0 10px;background:none;border:0;border-radius:10px;color:var(--red);font:inherit;font-size:.9em;cursor:pointer}
   .zaz button:hover{background:var(--hover-tint)}
   .den .btn{margin-top:10px}
+  #historie{margin-top:16px}
+  /* rozložený Fold, tablet a počítač: verše vlevo, kalendář vpravo a při posouvání zůstává vidět */
+  @media (min-width:640px){
+    .wrap{max-width:1160px}
+    .nahrat{max-width:760px;margin-left:auto;margin-right:auto}
+    .plocha{display:grid;grid-template-columns:minmax(0,1fr) clamp(264px,34vw,370px);gap:clamp(12px,1.8vw,20px);align-items:start}
+    #historie{margin-top:0;position:sticky;top:12px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}
+  }
+  @media (min-width:640px) and (max-width:999px){
+    #historie{padding:10px}
+    .kal{gap:2px}
+    .kal button{min-height:44px;border-radius:8px}
+    .kal-h{gap:4px}
+    .kal-h h2{font-size:1.02em}
+    .zaz li{flex-wrap:wrap;gap:0 8px;padding:4px 0}
+    .zaz time{min-width:2.6em}
+    .zaz button{padding:0 6px}
+    .pozice select{min-width:66px}
+    .akce .kop{flex-basis:160px}
+  }
   .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--tooltip-bg);color:#fff8ec;padding:9px 16px;border-radius:20px;font-size:.9em;box-shadow:var(--shadow);opacity:0;transition:opacity .2s;pointer-events:none;z-index:9000;max-width:92vw;text-align:center}
   .toast.show{opacity:1}
   footer{text-align:center;color:var(--ink-soft);font-size:.78em;margin-top:40px;line-height:1.5}
@@ -114,7 +134,7 @@
   </header>
 
   <section class="panel nahrat" id="nahrat" hidden>
-    <p>Nejdřív vyber své PDF s evangelii (Překlad nového světa). Stačí jednou. Text zůstane jen v tomto prohlížeči a nikam se neodešle.</p>
+    <p>Nejdřív vyber své PDF s evangelii (Překlad nového světa). Může to být i celá Bible, použijí se z ní jen evangelia. Stačí jednou. Text zůstane jen v tomto prohlížeči a nikam se neodešle.</p>
     <button class="btn" id="vybrat">Vybrat PDF</button>
     <button class="btn secondary" id="zrusit" hidden>Zpět</button>
     <input type="file" id="soubor" accept="application/pdf,.pdf" hidden>
@@ -122,13 +142,16 @@
     <p class="msg" id="msg" role="status"></p>
   </section>
 
+  <div class="plocha">
+  <div class="vlevo">
   <main id="rady"></main>
   <div class="dole" id="dole" hidden>
     <button class="btn secondary" id="pridat">Přidat řadu</button>
     <button class="btn secondary" id="jine">Nahrát jiné PDF</button>
   </div>
+  </div>
 
-  <section class="panel" id="historie" aria-label="Historie" hidden style="margin-top:16px">
+  <section class="panel" id="historie" aria-label="Historie" hidden>
     <div class="kal-h">
       <button id="mPred" aria-label="Předchozí měsíc">‹</button>
       <h2 id="mNazev" aria-live="polite"></h2>
@@ -137,6 +160,7 @@
     <div class="kal" id="kal"></div>
     <div class="den" id="den"></div>
   </section>
+  </div>
 
   <footer>Aplikace nesbírá žádná data. Všechna jsou uložena jen ve tvém prohlížeči. <a href="mailto:pepan53@postme.cz" title="Napsat e-mail: pepan53@postme.cz" aria-label="Napsat e-mail" style="text-decoration:none">✉️</a></footer>
 </div>
@@ -179,15 +203,19 @@
       const lib = await import("./assets/kousky/pdf.min.mjs");
       lib.GlobalWorkerOptions.workerSrc = new URL("assets/kousky/pdf.worker.min.mjs", location.href).href;
       const d = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false, verbosity: 0 }).promise;
-      const strany = []; let start = null;
+      const strany = []; let start = null, mimo = 0;
       for(let n = 1; n <= d.numPages; n++){
         const pg = await d.getPage(n), ops = await pg.getOperatorList();
         const z = J.znaky(ops, lib.OPS, id => { try{ return pg.commonObjs.get(id).name || id; }catch(e){ return id; } });
-        const h = start ? null : J.zahlavi(z); if(h) start = h;
-        if(start) strany.push({ znaky: z, kniha: start.kniha, kap: start.kap });
+        const h = J.zahlavi(z); if(h && !start) start = h;
+        // ukládám jen hotové řádky, ne všechny znaky – šetří paměť u celé Bible
+        if(start) strany.push({ radky: J.radky(z), kniha: start.kniha, kap: start.kap });
         pg.cleanup();
-        $("prubeh").value = Math.round(n / d.numPages * 100); msg("Čtu stranu " + n + " z " + d.numPages + "…");
+        // pět stran po sobě bez záhlaví evangelia = za Janem, dál není co číst
+        mimo = h ? 0 : mimo + 1; if(start && mimo >= 5) break;
+        $("prubeh").value = Math.round(n / d.numPages * 100); msg((start ? "Čtu evangelia, strana " : "Hledám evangelia, strana ") + n + " z " + d.numPages + "…");
       }
+      d.destroy();
       const nove = J.sestav(strany);
       const pocet = Object.values(nove).reduce((a, k) => a + Object.values(k).reduce((b, c) => b + c.length, 0), 0);
       if(pocet < 20) throw { user: "V tomhle PDF jsem verše nenašel. Potřebuji evangelia z tištěné úpravy Překladu nového světa." };
