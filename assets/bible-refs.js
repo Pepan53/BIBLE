@@ -195,6 +195,55 @@
   const JWL_KEY = "bibleOpenInJWL";
   let jwlOn = false; try{ jwlOn = localStorage.getItem(JWL_KEY) === "1"; }catch(e){}
   const code = (b,c,v) => String(b).padStart(2,"0") + String(c).padStart(3,"0") + String(v).padStart(3,"0");
+  // Články na jw.org nemají v adrese číslo dokumentu, proto je tu seznam: konec adresy → číslo.
+  // Nový článek jde přidat i bez něj: v JW Library dej Sdílet a do tabulky vlož zkopírovaný odkaz.
+  const JW_DOCS = {
+    "abel-v-bibli":"1102013271",
+    "noe-bible":"1102013272",
+    "prorok-elijas-prave-uctivani":"1102013256",
+    "prorok-elijas-se-modli":"1102013257",
+    "prorok-elijas-prijal-utechu":"1102013258",
+    "prorok-jonas-chyby":"1102013259",
+    "jonas-se-naucil-byt-milosrdny":"1102013260",
+    "abraham-vzor-viry":"1102013273",
+    "rut-a-noemi":"1102013250",
+    "rut-a-boaz":"1102013251",
+    "modlitba-hany":"1102013252",
+    "maly-samuel-ve-svatostanku":"1102013253",
+    "prorok-samuel-vytrval":"1102013254",
+    "biblicka-zprava-o-abigail":"1102013255",
+    "kralovna-ester-vira":"1102013261",
+    "kralovna-ester-jednala-moudre":"1102013262",
+    "andel-gabriel-navstevuje-marii":"1102013263",
+    "marie-josef-betlem-jezisovo-narozeni":"1102013264",
+    "josef-chranil-svou-rodinu":"1102013265",
+    "petr-bojoval-se-strachem-pochybnostmi":"1102013267",
+    "apostol-petr-verny-jezisovi":"1102013268",
+    "petr-se-od-jezise-naucil-odpoustet":"1102013269",
+    "marta-vira-odmenit":"1102013266",
+    "enoch-chodil-s-bohem":"2017010",
+    "noe-a-jeho-rodina-v-bezpeci":"2013566",
+    "prorok-elijas-vytrvaval-kral-achab":"2014086",
+    "david-a-goliat-bitva":"2016327",
+    "sara-bible":"2017089",
+    "sara-knezna":"2017172",
+    "rebeka-z-bible":"2016091",
+    "josef-a-jeho-bratri":"2014568",
+    "josef-bible":"2014807",
+    "josef-sen":"2015086",
+    "josef-prvni-mojzisova":"2015327",
+    "biblicka-postava-raab":"2013809",
+    "debora-matka-v-izraeli":"2015566",
+    "jezisova-matka-marie":"2014326",
+    "timoteus-bible-priklad":"2015809",
+    "elijas-a-elisa":"502018120",
+    "david-jonatan-pratelstvi":"502018361",
+    "miriam-prorokyne-pisen":"501500100",
+    "jonatan-bible":"502018360",
+    "videla-jsem-pana":"502019377",
+    "pribeh-joba-oddany":"502019375",
+    "jobovi-buh-vsechno-vynahradil":"502019376"
+  };
   // převede odkaz na wol.jw.org / jw.org na parametry pro JW Library (verš nebo dokument)
   function jwlParams(u){
     let m;
@@ -213,16 +262,20 @@
       return null;
     }
     if(/\/finder/.test(u.pathname)){
-      const q = new URLSearchParams(); ["pub","bible","docid","par"].forEach(k=>{ const v = u.searchParams.get(k); if(v) q.set(k, v); });
-      return (q.has("bible") || q.has("docid")) ? q.toString() : null;
+      const q = new URLSearchParams(); ["pub","bible","docid","par","lank"].forEach(k=>{ const v = u.searchParams.get(k); if(v) q.set(k, v); });
+      const l = u.searchParams.get("wtlocale"); if(l && l !== "B") q.set("wtlocale", l);
+      return (q.has("bible") || q.has("docid") || q.has("lank")) ? q.toString() : null;
     }
+    if((m = (u.hash + u.search).match(/((?:pub|docid)-[A-Za-z0-9_-]+_VIDEO)/))) return "lank=" + m[1];
+    const slug = u.pathname.replace(/\/+$/, "").split("/").pop();
+    if(Object.prototype.hasOwnProperty.call(JW_DOCS, slug)) return "docid=" + JW_DOCS[slug];
     return null;
   }
   // Odkaz přímo do aplikace. Windows a iPhone: jwlibrary:///finder?…
   // Android: „intent“ se stejnou adresou; když aplikace chybí, otevře se jw.org.
   const isAndroid = /Android/i.test(navigator.userAgent), isWindows = /Windows/i.test(navigator.userAgent);
   function jwlUrl(params){
-    const q = "srcid=jwlshare&wtlocale=B&prefer=lang&" + params.replace(/(^|&)pub=nwt(?=&|$)/, "").replace(/^&/, "");
+    const q = "srcid=jwlshare" + (/(^|&)wtlocale=/.test(params) ? "" : "&wtlocale=B") + "&prefer=lang&" + params.replace(/(^|&)pub=nwt(?=&|$)/, "").replace(/^&/, "");
     if(isAndroid) return "intent:///finder?" + q + "#Intent;scheme=jwlibrary;package=org.jw.jwlibrary.mobile;S.browser_fallback_url="
       + encodeURIComponent("https://www.jw.org/finder?" + q) + ";end";
     return "jwlibrary:///finder?" + q;
