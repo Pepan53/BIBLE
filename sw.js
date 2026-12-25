@@ -3,7 +3,7 @@
    – Obrázky odjinud (jw.org, YouTube náhledy): uloží se, jakmile je jednou uvidíš.
    – Tabulka Osy dějin (Google Sheets): nejdřív internet, bez internetu poslední stažená verze.
    Při přidání nového souboru na web ho dopiš do seznamu CORE a zvyš číslo VERZE. */
-const VERZE = "v19";
+const VERZE = "v20";
 const CORE_CACHE = "bible-core-" + VERZE;
 const IMG_CACHE = "bible-img";
 const DATA_CACHE = "bible-data";
@@ -41,7 +41,9 @@ function withTimeout(p, ms){
 async function networkFirst(req, cacheName, key){
   const cache = await caches.open(cacheName);
   try{
-    const res = await withTimeout(fetch(req), 6000);
+    // vlastní soubory vždy ověřit u serveru, jinak by prohlížeč až 10 minut ukazoval starou verzi
+    const own = new URL(req.url).origin === self.location.origin;
+    const res = await withTimeout(own ? fetch(req.url, {cache: "no-cache", credentials: "same-origin"}) : fetch(req), 6000);
     if(res && (res.ok || res.type === "opaque")) cache.put(key || req, res.clone());
     return res;
   }catch(err){
