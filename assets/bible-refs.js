@@ -266,7 +266,7 @@
   function makeBtn(){
     const theme = document.getElementById("themeToggle"); if(!theme) return;
     jwlBtn = document.createElement("button"); jwlBtn.type = "button"; jwlBtn.id = "jwlToggle";
-    jwlBtn.className = "daily-text-btn jwl-btn"; jwlBtn.innerHTML = '<span aria-hidden="true">📲</span>';
+    jwlBtn.className = "daily-text-btn jwl-btn"; jwlBtn.innerHTML = '<span aria-hidden="true">JWL</span>';
     jwlBtn.addEventListener("click", ()=>{
       jwlOn = !jwlOn; try{ localStorage.setItem(JWL_KEY, jwlOn ? "1" : "0"); }catch(e){}
       syncBtn(); toast(jwlOn ? "Verše a publikace se teď otevírají v JW Library" : "Verše a publikace se teď otevírají v okně prohlížeče");
@@ -283,8 +283,8 @@
   }
   if(!document.getElementById("jwlCss")){
     const st = document.createElement("style"); st.id = "jwlCss";
-    st.textContent = ".jwl-btn{right:112px}.jwl-btn span{filter:grayscale(1);opacity:.75;transition:filter .2s,opacity .2s}"
-      + ".jwl-btn.on{background:var(--gold,#c9a227) !important;border-color:var(--gold-dark,#9b7a12) !important}.jwl-btn.on span{filter:none;opacity:1}"
+    st.textContent = ".jwl-btn{right:112px}.jwl-btn span{font:700 11.5px/1 \"Segoe UI\",Roboto,Arial,sans-serif;letter-spacing:.2px;color:var(--ink-soft,#6b5d4a)}"
+      + ".jwl-btn.on{background:#5b3a8e !important;border-color:#7d5bb3 !important}.jwl-btn.on span{color:#fff}"
       + "@media (max-width:480px){.jwl-btn{right:98px}}"
       + ".jwl-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--bg-panel,#fff);color:var(--ink,#222);border:1.5px solid var(--gold,#c9a227);border-radius:12px;padding:9px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:.92em;z-index:9000;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}"
       + ".jwl-toast.show{opacity:1;transform:translate(-50%,0)}";
