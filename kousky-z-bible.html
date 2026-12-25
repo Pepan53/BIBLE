@@ -9,6 +9,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#7a2e2e">
 <style>
+  :root{--b0:#8a7f6e;--b1:#c8372d;--b2:#2467c4;--b3:#2f8a3e;--b4:#d97a06;--b5:#8a3fb5}
+  :root[data-theme="dark"]{--b0:#a89c86;--b1:#f0695e;--b2:#6aa5f5;--b3:#62c274;--b4:#f2a13c;--b5:#c48aec}
   *{box-sizing:border-box}
   [hidden]{display:none !important}
   :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -35,9 +37,18 @@
   .pozice select{height:44px;border:1.5px solid var(--border);border-radius:10px;background:var(--item-bg);color:var(--ink);padding:0 8px;font:inherit;font-size:16px;min-width:74px}
   .rm{margin-left:auto;background:none;border:0;color:var(--ink-soft);min-width:44px;height:44px;font-size:1.05em;cursor:pointer;border-radius:10px}
   .rm:hover{background:var(--hover-tint)}
+  .rada{border-top:5px solid var(--barva)}
+  .nadp{display:flex;align-items:center;gap:2px;margin:0 0 6px -10px}
+  .bod{width:44px;height:44px;flex:none;padding:0;border:0;border-radius:10px;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+  .bod:hover{background:var(--hover-tint)}
+  .bod:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+  .bod i{width:20px;height:20px;border-radius:50%;background:var(--barva)}
+  .paleta{display:flex;margin:0 0 8px -10px}
+  .paleta .bod i{width:26px;height:26px}
+  .paleta .bod[aria-pressed="true"] i{box-shadow:0 0 0 3px var(--bg-panel),0 0 0 5px var(--barva)}
   .akce{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
   .akce .kop{flex:1 1 200px}
-  .text h2{font-family:var(--heading-font);font-size:1.2em;color:var(--maroon-dark);margin:4px 0 10px}
+  .text h2{font-family:var(--heading-font);font-size:1.2em;color:var(--maroon-dark);margin:0}
   .text p{margin:0 0 .85em;line-height:1.6;font-family:var(--heading-font);font-size:1.03em}
   .text b{color:var(--gold-dark);font-size:.85em}
   .odk{font-size:.82em;line-height:1.5;overflow-wrap:anywhere;border-top:1px solid var(--border);padding-top:10px}
@@ -51,8 +62,9 @@
   .kal span{text-align:center;font-size:.78em;color:var(--ink-soft);padding:4px 0}
   .kal button{min-height:46px;padding:0;border:1.5px solid transparent;border-radius:10px;background:none;color:var(--ink);font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
   .kal button:hover{background:var(--hover-tint)}
-  .kal button.ma{background:var(--green-bg);font-weight:700}
-  .kal button.ma small{color:var(--green)}
+  .kal button.ma{background:var(--hover-tint);font-weight:700}
+  .tecky{display:flex;gap:3px;justify-content:center;align-items:center;margin-top:3px;height:9px}
+  .tecky i{width:9px;height:9px;border-radius:50%;background:var(--barva)}
   .kal button.dnes{border-color:var(--border)}
   .kal button.vyb{border-color:var(--maroon)}
   .kal small{font-size:.68em;font-weight:600}
@@ -61,12 +73,17 @@
   .den h3{margin:0 0 6px;font-size:1em}
   .den p{margin:0;color:var(--ink-soft);font-size:.92em}
   .zaz{list-style:none;margin:0;padding:0}
-  .zaz li{display:flex;align-items:center;gap:12px;min-height:46px}
+  .zaz li{display:flex;flex-wrap:wrap;align-items:center;gap:0 6px;min-height:46px}
   .zaz li+li{border-top:1px solid var(--border)}
   .zaz time{color:var(--ink-soft);font-size:.9em;font-variant-numeric:tabular-nums;min-width:3em}
   .zaz span{flex:1}
-  .zaz button{min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;border-radius:10px;color:var(--ink-soft);cursor:pointer}
-  .zaz button:hover{background:var(--hover-tint);color:var(--red)}
+  .zaz .bod{width:36px;margin-left:-8px}
+  .zaz .bod i{width:16px;height:16px}
+  .zaz .paleta{width:100%;margin:0 0 6px -4px}
+  .zaz .paleta .bod{width:44px;margin:0}
+  .zaz .paleta .bod i{width:26px;height:26px}
+  .zaz .kos{min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;background:none;border:0;border-radius:10px;color:var(--ink-soft);cursor:pointer}
+  .zaz .kos:hover{background:var(--hover-tint);color:var(--red)}
   .den .btn{margin-top:10px}
   #historie{margin-top:16px}
   /* rozložený Fold, tablet a počítač: verše vlevo, kalendář vpravo a při posouvání zůstává vidět */
@@ -82,8 +99,10 @@
     .kal button{min-height:44px;border-radius:8px}
     .kal-h{gap:4px}
     .kal-h h2{font-size:1.02em}
-    .zaz li{flex-wrap:wrap;gap:0 8px;padding:4px 0}
-    .zaz time{min-width:2.6em}
+    .zaz li{gap:0 4px}
+    .zaz span{font-size:.92em;white-space:nowrap}
+    .zaz .kos{min-width:36px;margin-right:-6px}
+    .zaz time{min-width:2.6em;font-size:.82em}
     .pozice select{min-width:66px}
     .akce .kop{flex-basis:160px}
   }
@@ -233,13 +252,19 @@
   }
 
   /* ---------- historie ---------- */
-  // záznam: { t: čas zkopírování, u: „Matouš 7:15–29“ }
+  // záznam: { t: čas zkopírování, u: „Matouš 7:15–29“, b: číslo barvy řady }
+  const BARVY = ["bez barvy", "červená", "modrá", "zelená", "oranžová", "fialová"];
+  const cb = x => BARVY[x] ? x : 0;
+  let otevreno = null;
   let hist = [], vyb = denKlic(new Date()), mesic = new Date(new Date().getFullYear(), new Date().getMonth(), 1), smazane = null;
   const KOS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></svg>';
   function denKlic(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
   function nactiHist(){ try{ const h = JSON.parse(localStorage.getItem(KLIC_H)); return Array.isArray(h) ? h.filter(x => x && x.t && x.u) : []; }catch(e){ return []; } }
   function ulozHist(){ try{ localStorage.setItem(KLIC_H, JSON.stringify(hist)); }catch(e){ toast("Historii se nepodařilo uložit"); } }
-  function zapis(u){ hist = nactiHist(); const d = new Date(); hist.push({ t: d.getTime(), u }); ulozHist(); smazane = null; vyb = denKlic(d); mesic = new Date(d.getFullYear(), d.getMonth(), 1); kresliHist(); }
+  function bod(b, popis){ const k = el("button", "bod"); k.style.setProperty("--barva", "var(--b" + cb(b) + ")"); k.appendChild(el("i")); k.title = popis; k.setAttribute("aria-label", popis); return k; }
+  function paleta(b, zmena){ const p = el("div", "paleta"); p.setAttribute("role", "group"); p.setAttribute("aria-label", "Barva");
+    for(let i = 1; i < BARVY.length; i++){ const k = bod(i, BARVY[i]); k.setAttribute("aria-pressed", String(i === b)); k.onclick = () => zmena(i); p.appendChild(k); } return p; }
+  function zapis(u, b){ hist = nactiHist(); const d = new Date(); hist.push({ t: d.getTime(), u, b }); ulozHist(); smazane = null; vyb = denKlic(d); mesic = new Date(d.getFullYear(), d.getMonth(), 1); kresliHist(); }
   function smaz(z){ hist = nactiHist().filter(x => !z.some(y => y.t === x.t && y.u === x.u)); smazane = z; ulozHist(); kresliHist(); }
   function kresliHist(){
     const dny = {}; hist.forEach(x => (dny[denKlic(new Date(x.t))] ||= []).push(x));
@@ -250,10 +275,10 @@
     for(let i = 1; i <= pocet; i++){
       const d = new Date(mesic.getFullYear(), mesic.getMonth(), i), kl = denKlic(d), z = dny[kl] || [], b = el("button", "", i);
       if(i === 1) b.style.gridColumnStart = (d.getDay() + 6) % 7 + 1;
-      if(z.length){ b.classList.add("ma"); b.appendChild(el("small", "", z.length + "×")); }
+      if(z.length){ b.classList.add("ma"); const t = el("span", "tecky"); z.slice(0, 3).forEach(x => { const q = el("i"); q.style.setProperty("--barva", "var(--b" + cb(x.b) + ")"); t.appendChild(q); }); if(z.length > 3) t.appendChild(el("small", "", "+")); b.appendChild(t); }
       if(kl === denKlic(ted)) b.classList.add("dnes");
       if(kl === vyb){ b.classList.add("vyb"); b.setAttribute("aria-pressed", "true"); }
-      b.setAttribute("aria-label", d.toLocaleDateString("cs", { day: "numeric", month: "long" }) + ", zkopírováno: " + z.length);
+      b.setAttribute("aria-label", d.toLocaleDateString("cs", { day: "numeric", month: "long" }) + ", zkopírováno: " + z.length + (z.length ? " (" + [...new Set(z.map(x => BARVY[cb(x.b)]))].join(", ") + ")" : ""));
       b.onclick = () => { vyb = kl; smazane = null; kresliHist(); };
       k.appendChild(b);
     }
@@ -262,8 +287,12 @@
     o.appendChild(el("h3", "", new Date(r, m - 1, d).toLocaleDateString("cs", { weekday: "long", day: "numeric", month: "long" })));
     if(!z.length) o.appendChild(el("p", "", "Nic zkopírovaného."));
     const ul = el("ul", "zaz");
-    z.forEach(x => { const li = el("li"), b = el("button"); b.innerHTML = KOS; b.title = "Smazat"; b.setAttribute("aria-label", "Smazat " + x.u); b.onclick = () => smaz([x]);
-      li.append(el("time", "", new Date(x.t).toLocaleTimeString("cs", { hour: "numeric", minute: "2-digit" })), el("span", "", x.u), b); ul.appendChild(li); });
+    z.forEach(x => { const li = el("li"), b = el("button", "kos"); b.innerHTML = KOS; b.title = "Smazat"; b.setAttribute("aria-label", "Smazat " + x.u); b.onclick = () => smaz([x]);
+      const q = bod(x.b, "Změnit barvu: " + x.u), id = "z" + x.t + x.u; q.setAttribute("aria-expanded", String(otevreno === id));
+      q.onclick = () => { otevreno = otevreno === id ? null : id; kresliHist(); };
+      li.append(q, el("time", "", new Date(x.t).toLocaleTimeString("cs", { hour: "numeric", minute: "2-digit" })), el("span", "", x.u), b);
+      if(otevreno === id) li.appendChild(paleta(cb(x.b), n => { hist = nactiHist(); hist.forEach(y => { if(y.t === x.t && y.u === x.u) y.b = n; }); otevreno = null; ulozHist(); kresliHist(); }));
+      ul.appendChild(li); });
     if(z.length) o.appendChild(ul);
     if(smazane){ const b = el("button", "btn", "Vrátit smazané"); b.onclick = () => { hist = nactiHist().concat(smazane); smazane = null; ulozHist(); kresliHist(); }; o.appendChild(b); }
   }
@@ -278,12 +307,13 @@
     const vs = data[r.kniha][r.kap].map(x => x.v);
     if(!vs.includes(r.vers)) r.vers = vs.find(x => x > r.vers) || vs[0];
     if(!Array.isArray(r.zpet)) r.zpet = [];
+    if(!r.barva) r.barva = [1, 2, 3, 4, 5].find(x => !rady.some(y => y.barva === x)) || 1;
   }
   function volby(sel, arr, val){ arr.forEach(x => { const o = document.createElement("option"); o.value = o.textContent = x; sel.appendChild(o); }); sel.value = val; }
   function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
 
   function karta(r, i){
-    const k = el("section", "panel"); k.setAttribute("aria-label", "Řada " + (i + 1));
+    const k = el("section", "panel rada"); k.style.setProperty("--barva", "var(--b" + r.barva + ")"); k.setAttribute("aria-label", "Řada " + (i + 1));
     const p = el("div", "pozice");
     const pole = (nazev, arr, val, zmena) => { const l = el("label", "", nazev), s = document.createElement("select"); volby(s, arr, val); s.onchange = () => { zmena(s.value); r.konec = false; r.zpet = []; oprav(r); uloz(); prekresli(i); }; l.appendChild(s); p.appendChild(l); };
     pole("Kniha", J.KNIHY.filter(x => data[x]), r.kniha, v => { r.kniha = v; r.kap = +Object.keys(data[v])[0]; r.vers = 1; });
@@ -299,7 +329,13 @@
     if(r.konec){ kop.disabled = true; k.appendChild(el("p", "msg", "Evangelia jsou dočtená. Vyber nový začátek.")); return k; }
 
     const u = J.usek(data, r.kniha, r.kap, r.vers), odk = J.odkazy(V, r.kniha, r.kap, u);
-    const t = el("div", "text"); t.appendChild(el("h2", "", J.nadpis(r.kniha, r.kap, u)));
+    const t = el("div", "text"); const nd = el("div", "nadp"), q = bod(r.barva, "Barva řady: " + BARVY[r.barva]), id = "r" + i;
+    q.setAttribute("aria-expanded", String(otevreno === id)); q.onclick = () => { otevreno = otevreno === id ? null : id; prekresli(i); };
+    nd.append(q, el("h2", "", J.nadpis(r.kniha, r.kap, u))); t.appendChild(nd);
+    if(otevreno === id) t.appendChild(paleta(r.barva, n => {
+      // barvu, kterou už má jiná řada, si řady prohodí
+      const j = rady.findIndex((y, m) => m !== i && y.barva === n); if(j >= 0) rady[j].barva = r.barva;
+      r.barva = n; otevreno = null; uloz(); prekresli(i); if(j >= 0) prekresli(j); }));
     J.odstavce(u).forEach(o => { const e = el("p"); o.forEach((x, n) => { if(n) e.append(" "); if(x.v) e.append(el("b", "", x.v), " "); e.append(x.t); }); t.appendChild(e); });
     if(odk.length){ const o = el("div", "odk"); odk.forEach(h => { const l = el("a", "", h); l.href = h; l.target = "_blank"; l.rel = "noopener"; o.appendChild(l); }); t.appendChild(o); }
     k.appendChild(t);
@@ -309,7 +345,7 @@
       const d = J.dalsi(data, r.kniha, r.kap, u[u.length - 1].v);
       r.zpet.push([r.kniha, r.kap, r.vers]); r.zpet = r.zpet.slice(-30);
       if(d){ r.kniha = d.kniha; r.kap = d.kap; r.vers = d.vers; } else r.konec = true;
-      uloz(); prekresli(i); toast("Zkopírováno: " + nad); zapis(nad);
+      uloz(); prekresli(i); toast("Zkopírováno: " + nad); zapis(nad, r.barva);
     };
     return k;
   }
