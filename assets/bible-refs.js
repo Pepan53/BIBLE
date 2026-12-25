@@ -218,16 +218,26 @@
     }
     return null;
   }
-  const isWindows = /Windows/i.test(navigator.userAgent);
-  function openInJwl(params){
-    if(isWindows){
-      // aplikace JW Library pro Windows má vlastní typ odkazu
-      const a = document.createElement("a"); a.href = "jwlibrary:///finder?wtlocale=B&" + params;
-      a.setAttribute("data-samestab",""); document.body.appendChild(a); a.click(); a.remove();
-    }else{
-      // Android / iPhone: odkaz jw.org/finder otevře nainstalovanou aplikaci JW Library
-      window.open("https://www.jw.org/finder?srcid=jwlshare&wtlocale=B&prefer=lang&" + params, "_blank", "noopener");
-    }
+  // Odkaz přímo do aplikace. Windows a iPhone: jwlibrary:///finder?…
+  // Android: „intent“ se stejnou adresou; když aplikace chybí, otevře se jw.org.
+  const isAndroid = /Android/i.test(navigator.userAgent), isWindows = /Windows/i.test(navigator.userAgent);
+  function jwlUrl(params){
+    const q = "srcid=jwlshare&wtlocale=B&prefer=lang&" + params.replace(/(^|&)pub=nwt(?=&|$)/, "").replace(/^&/, "");
+    if(isAndroid) return "intent:///finder?" + q + "#Intent;scheme=jwlibrary;package=org.jw.jwlibrary.mobile;S.browser_fallback_url="
+      + encodeURIComponent("https://www.jw.org/finder?" + q) + ";end";
+    return "jwlibrary:///finder?" + q;
+  }
+  // Odkazu se jen na okamžik kliknutí vymění adresa, takže aplikaci otevírá sám prohlížeč
+  // (otevření ze skriptu prohlížeče někdy tiše zablokují).
+  function sendToJwl(a, params, webUrl){
+    const href = a.getAttribute("href"), target = a.getAttribute("target");
+    a.setAttribute("href", jwlUrl(params)); a.removeAttribute("target");
+    setTimeout(()=>{ a.setAttribute("href", href); if(target !== null) a.setAttribute("target", target); }, 300);
+    if(!isWindows) return;
+    let left = false; const mark = ()=>{ left = true; };
+    window.addEventListener("blur", mark, {once:true});
+    setTimeout(()=>{ window.removeEventListener("blur", mark);
+      if(!left && document.hasFocus()) toast("JW Library se neozvala.", "Otevřít v prohlížeči", ()=>openJw(webUrl)); }, 3000);
   }
 
   document.addEventListener("click", e=>{
@@ -235,7 +245,7 @@
     const a = e.target.closest && e.target.closest("a[href]"); if(!a || a.hasAttribute("download") || a.hasAttribute("data-samestab")) return;
     let u; try{ u = new URL(a.href, location.href); }catch(err){ return; }
     if(!JW.test(u.hostname)) return;
-    if(jwlOn){ const p = jwlParams(u); if(p){ e.preventDefault(); openInJwl(p); return; } }
+    if(jwlOn){ const p = jwlParams(u); if(p){ sendToJwl(a, p, u.href); return; } }
     if(!bigScreen()) return;
     if(openJw(u.href)) e.preventDefault();
   }, true);
@@ -277,9 +287,11 @@
     window.addEventListener("scroll", ()=>requestAnimationFrame(fixPadding), {passive:true});
   }
   let toastEl = null, toastT = 0;
-  function toast(msg){
+  function toast(msg, label, fn){
     if(!toastEl){ toastEl = document.createElement("div"); toastEl.className = "jwl-toast"; toastEl.setAttribute("role","status"); document.body.appendChild(toastEl); }
-    toastEl.textContent = msg; toastEl.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove("show"), 2600);
+    toastEl.textContent = msg; toastEl.classList.toggle("act", !!fn);
+    if(fn){ const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.onclick = ()=>{ toastEl.classList.remove("show"); fn(); }; toastEl.append(" ", b); }
+    toastEl.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>toastEl.classList.remove("show"), fn ? 8000 : 2600);
   }
   if(!document.getElementById("jwlCss")){
     const st = document.createElement("style"); st.id = "jwlCss";
@@ -287,11 +299,11 @@
       + ".jwl-btn.on{background:#5b3a8e !important;border-color:#7d5bb3 !important}.jwl-btn.on span{color:#fff}"
       + "@media (max-width:480px){.jwl-btn{right:98px}}"
       + ".jwl-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);background:var(--bg-panel,#fff);color:var(--ink,#222);border:1.5px solid var(--gold,#c9a227);border-radius:12px;padding:9px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-size:.92em;z-index:9000;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}"
-      + ".jwl-toast.show{opacity:1;transform:translate(-50%,0)}";
+      + ".jwl-toast.show{opacity:1;transform:translate(-50%,0)}.jwl-toast.show.act{pointer-events:auto}.jwl-toast button{font:inherit;color:inherit;background:none;border:0;padding:6px;text-decoration:underline;cursor:pointer}";
     document.head.appendChild(st);
   }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", makeBtn); else makeBtn();
 
-  window.BibleRefs = { openJw, jwlParams, find, abbreviate, url, scan, books: BOOKS };
+  window.BibleRefs = { openJw, jwlUrl, jwlParams, find, abbreviate, url, scan, books: BOOKS };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
