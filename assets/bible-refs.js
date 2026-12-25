@@ -173,6 +173,31 @@
     st.textContent = "a.bref{color:inherit;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 45%,transparent);text-underline-offset:2px;white-space:nowrap}a.bref:hover{text-decoration-color:currentColor}";
     document.head.appendChild(st);
   }
-  window.BibleRefs = { find, abbreviate, url, scan, books: BOOKS };
+
+  // ---------- odkazy na jw.org / wol.jw.org v samostatném okně vedle stránky ----------
+  // Obsah jw.org nejde vložit přímo do stránky (weby to zakazují), proto se otevře
+  // jedno boční okno prohlížeče, které se pro další odkazy znovu použije.
+  const JW = /^(?:www\.|wol\.)?jw\.org$/i;
+  let jwWin = null;
+  function bigScreen(){ return window.matchMedia && matchMedia("(pointer:fine)").matches && (screen.availWidth||0) >= 1000; }
+  function openJw(url){
+    const sw = screen.availWidth, sh = screen.availHeight, sl = screen.availLeft||0, st = screen.availTop||0;
+    const w = Math.round(Math.min(960, Math.max(560, sw*0.42))), h = Math.round(sh*0.92);
+    const feat = `popup=yes,width=${w},height=${h},left=${sl+sw-w-8},top=${st+Math.round((sh-h)/2)}`;
+    try{
+      if(jwWin && !jwWin.closed){ jwWin.location.href = url; jwWin.focus(); return true; }
+    }catch(e){}
+    jwWin = window.open(url, "jwOkno", feat);
+    if(jwWin){ try{ jwWin.focus(); }catch(e){} return true; }
+    return false;
+  }
+  document.addEventListener("click", e=>{
+    if(e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest("a[href]"); if(!a || a.hasAttribute("download") || a.hasAttribute("data-samestab")) return;
+    let u; try{ u = new URL(a.href, location.href); }catch(err){ return; }
+    if(!JW.test(u.hostname) || !bigScreen()) return;
+    if(openJw(u.href)) e.preventDefault();
+  }, true);
+  window.BibleRefs = { openJw, find, abbreviate, url, scan, books: BOOKS };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
