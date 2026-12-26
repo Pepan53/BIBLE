@@ -1875,6 +1875,8 @@
   // Wol.jw.org nedovoluje vlastní stránku zobrazit v iframe (blokuje to),
   // takže se otevírá jako menší samostatné okno vedle hry.
   function openDailyTextWindow(){
+    // se zapnutým JWL se denní text otevře v aplikaci JW Library
+    if(window.BibleRefs && BibleRefs.openInApp && BibleRefs.openInApp(dailyTextUrl(dailyPreviewDate))) return;
     window.open(
       dailyTextUrl(dailyPreviewDate),
       "bibleGameDailyText",
