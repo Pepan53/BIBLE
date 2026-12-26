@@ -329,6 +329,8 @@
     closeDailyTextModal();
   }
   function openDailyTextWindow(){
+    // se zapnutým JWL se denní text otevře v aplikaci JW Library
+    if(window.BibleRefs && BibleRefs.openInApp && BibleRefs.openInApp(dailyTextUrl(dailyPreviewDate))) return;
     window.open(dailyTextUrl(dailyPreviewDate), "bibleGameDailyText", "width=480,height=760,noopener");
   }
 

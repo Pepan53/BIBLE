@@ -259,12 +259,15 @@
         if(p) return jwlParams(new URL(p.u));
       }
       if((m = u.pathname.match(/\/wol\/d\/[^/]+\/[^/]+\/(\d{6,})/))) return "docid=" + m[1];
+      // denní text: …/wol/dt/r29/lp-b/2026/12/26
+      if((m = u.pathname.match(/\/wol\/dt\/[^/]+\/[^/]+\/(\d{4})\/(\d{1,2})\/(\d{1,2})/)))
+        return "alias=daily-text&date=" + m[1] + m[2].padStart(2,"0") + m[3].padStart(2,"0");
       return null;
     }
     if(/\/finder/.test(u.pathname)){
-      const q = new URLSearchParams(); ["pub","bible","docid","par","lank"].forEach(k=>{ const v = u.searchParams.get(k); if(v) q.set(k, v); });
+      const q = new URLSearchParams(); ["pub","bible","docid","par","lank","alias","date"].forEach(k=>{ const v = u.searchParams.get(k); if(v) q.set(k, v); });
       const l = u.searchParams.get("wtlocale"); if(l && l !== "B") q.set("wtlocale", l);
-      return (q.has("bible") || q.has("docid") || q.has("lank")) ? q.toString() : null;
+      return (q.has("bible") || q.has("docid") || q.has("lank") || q.has("alias")) ? q.toString() : null;
     }
     if((m = (u.hash + u.search).match(/((?:pub|docid)-[A-Za-z0-9_-]+_VIDEO)/))) return "lank=" + m[1];
     const slug = u.pathname.replace(/\/+$/, "").split("/").pop();
@@ -286,11 +289,23 @@
     const href = a.getAttribute("href"), target = a.getAttribute("target");
     a.setAttribute("href", jwlUrl(params)); a.removeAttribute("target");
     setTimeout(()=>{ a.setAttribute("href", href); if(target !== null) a.setAttribute("target", target); }, 300);
+    watchJwl(webUrl);
+  }
+  // Windows: když se aplikace neozve, nabídne otevření v prohlížeči
+  function watchJwl(webUrl){
     if(!isWindows) return;
     let left = false; const mark = ()=>{ left = true; };
     window.addEventListener("blur", mark, {once:true});
     setTimeout(()=>{ window.removeEventListener("blur", mark);
       if(!left && document.hasFocus()) toast("JW Library se neozvala.", "Otevřít v prohlížeči", ()=>openJw(webUrl)); }, 3000);
+  }
+
+  // pro tlačítka, která otevírají jw.org skriptem (denní text); vrací true, když odkaz převzala JW Library
+  function openInApp(url){
+    if(!jwlOn) return false;
+    const p = jwlParams(new URL(url, location.href)); if(!p) return false;
+    location.href = jwlUrl(p); watchJwl(url);
+    return true;
   }
 
   document.addEventListener("click", e=>{
@@ -357,6 +372,6 @@
   }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", makeBtn); else makeBtn();
 
-  window.BibleRefs = { openJw, jwlUrl, jwlParams, find, abbreviate, url, scan, books: BOOKS };
+  window.BibleRefs = { openInApp, openJw, jwlUrl, jwlParams, find, abbreviate, url, scan, books: BOOKS };
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
