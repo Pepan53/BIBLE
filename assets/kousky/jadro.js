@@ -135,12 +135,18 @@ function zahlavi(z){
   return m ? { kniha:["MATOU","MAREK","LUK","JAN"].indexOf(m[1]), kap:+m[2] } : null;
 }
 
-/* úsek od daného verše: zbytek kapitoly se dělí na podobně velké díly po nejvýš 15 verších */
-function usek(data, kniha, kap, vers, max){
-  const v = ((data[kniha]||{})[kap]||[]).filter(x => x.v >= vers);
-  if(!v.length) return null;
-  const k = Math.ceil(v.length/(max||15)), n = Math.floor(v.length/k);
-  return v.slice(0, n);
+/* úsek od daného verše: končí na konci odstavce, nejlépe po 8–15 verších (nejvýš 18).
+   Když odstavec nejde dodržet, skončí aspoň na konci věty. Zbytek kapitoly se rozvrhne celý, ať na konci nezbyde pár veršů. */
+function usek(data, kniha, kap, vers){
+  const v = ((data[kniha]||{})[kap]||[]).filter(x => x.v >= vers), N = v.length;
+  if(!N) return null;
+  const konec = i => i === N || v[i].o ? 0 : /[.?!][“‘)]*$/.test(v[i-1].t) && !/^[„‚(]*\p{Ll}/u.test(v[i].t) ? 60 : 600;
+  const cena = Array(N+1).fill(Infinity), kam = []; cena[N] = 0;
+  for(let a = N-1; a >= 0; a--) for(let b = a+1; b <= Math.min(N, a+18); b++){
+    const n = b-a, c = (n-12)**2 + (n > 15 ? 15 : 0) + (n < 8 ? 25 : 0) + konec(b) + cena[b];
+    if(c < cena[a]){ cena[a] = c; kam[a] = b; }
+  }
+  return v.slice(0, kam[0]);
 }
 function dalsi(data, kniha, kap, vers){
   const kap2 = data[kniha]?.[kap] || [], n = kap2.find(x => x.v > vers);
