@@ -32,10 +32,6 @@
   var HOLD_MS = 220;     // podržení prstu na těle položky
   var TOUCH_TOL = 9;     // pohyb (px) při čekání na podržení = uživatel chce rolovat
   var MOUSE_TOL = 4;
-  var TOUCH_LIFT = 64;   // o kolik px se duch při dotykovém tažení nadzvedne nad prst,
-                          // aby ho prst sám nezakrýval a bylo vidět, kam přesně míří
-                          // (zvlášť důležité v husté mřížce čtverečků) — myš nezvedáme,
-                          // tenký kurzor nic nezakrývá.
 
   function attach(opts){
     var containers = opts.containers;
@@ -121,16 +117,8 @@
 
     function moveGhost(){
       if(!st || !st.ghost) return;
-      var lift = st.touch ? TOUCH_LIFT : 0;
       st.ghost.style.left = (st.x - st.offX) + "px";
-      st.ghost.style.top = (st.y - st.offY - lift) + "px";
-    }
-
-    // Souřadnice, podle kterých se počítá, KAM položka padne — stejné
-    // posunuté místo, které vidí uživatel (duch), ne syrová pozice prstu
-    // schovaná pod ním. Pro myš beze změny.
-    function dropY(){
-      return st.y - (st.touch ? TOUCH_LIFT : 0);
+      st.ghost.style.top = (st.y - st.offY) + "px";
     }
 
     function onMove(e){
@@ -187,7 +175,7 @@
     // ---------- umístění přetahované položky ----------
     function place(){
       if(!st || !st.active) return;
-      var el = st.el, x = st.x, y = dropY();
+      var el = st.el, x = st.x, y = st.y;
       containers.forEach(function(c){
         c.querySelectorAll(".drop-target").forEach(function(t){ t.classList.remove("drop-target"); });
       });
