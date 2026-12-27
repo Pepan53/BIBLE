@@ -498,16 +498,26 @@
     border-color: var(--maroon);
   }
   .btn-short{ display:none; }
-  /* Panel 6 má o jedno tlačítko navíc (přepínač seznam/mřížka), takže se
-     snadno zalomí na dva řádky — místo zalamování radši necháme lištu
+  /* Panely 1 a 6 mají o jedno tlačítko navíc (přepínač seznam/mřížka), takže
+     se snadno zalomí na dva řádky — místo zalamování radši necháme lištu
      v jednom řádku a případný přetok řeší vodorovné posouvání. */
-  #panel6 .toolbar{
+  #panel1 .toolbar, #panel6 .toolbar{
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
   }
-  #panel6 .toolbar button.action{ flex: 0 0 auto; }
+  #panel1 .toolbar button.action, #panel6 .toolbar button.action{ flex: 0 0 auto; }
+  /* Tyhle dva panely přechází na zkrácené popisky tlačítek už na širších
+     šířkách než ostatní panely (ne až pod 480px) — s pěti tlačítky se jinak
+     na středně širokých obrazovkách (např. rozložený foldovací telefon)
+     poslední tlačítko nevejde a lišta se ošklivě vodorovně posouvá. */
+  @media (max-width: 900px){
+    #panel1 .btn-full, #panel6 .btn-full{ display:none; }
+    #panel1 .btn-short, #panel6 .btn-short{ display:inline; }
+    #panel1 .toolbar, #panel6 .toolbar{ gap: 6px; }
+    #panel1 .toolbar button.action, #panel6 .toolbar button.action{ padding: 8px 9px; font-size: 0.85em; }
+  }
 
   .score{
     margin-left: auto;
@@ -608,6 +618,7 @@
   .sortable-list.grid-mode .book-item .handle{ display: none; }
   .sortable-list.grid-mode .book-item .name{ display: none; }
   .sortable-list.grid-mode .book-item .abbr{ display: inline; }
+  .sortable-list.grid-mode .book-item .item-arrow{ display: none; }
   @media (max-width: 480px){
     .sortable-list.grid-mode{ grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
     .sortable-list.grid-mode .book-item{ font-size: 0.78em; }
@@ -716,7 +727,12 @@
   }
   .book-tile:active{ cursor: grabbing; }
   .book-tile.dragging{ opacity: 0.4; }
-  .book-tile.drop-target{ border-color: var(--gold); }
+  .book-tile.drop-target{
+    border-color: var(--gold);
+    border-width: 2.5px;
+    background: var(--hover-tint);
+    box-shadow: 0 0 0 2px var(--gold) inset;
+  }
   .book-tile.correct{
     background: var(--green-bg);
     border-color: var(--ok-border);
@@ -808,7 +824,12 @@
   .book-item .name{ flex: 1; }
   .book-item .abbr{ display: none; }
   .book-item.dragging{ opacity: 0.3; }
-  .book-item.drop-target{ border-color: var(--gold); }
+  .book-item.drop-target{
+    border-color: var(--gold);
+    border-width: 2.5px;
+    background: var(--hover-tint);
+    box-shadow: 0 0 0 2px var(--gold) inset;
+  }
   .book-item.correct{
     background: var(--green-bg);
     border-color: var(--ok-border);
@@ -868,8 +889,8 @@
     .btn-short{ display:inline; }
     .toolbar{ gap: 6px; }
     .toolbar button.action{ padding: 8px 9px; font-size: 0.85em; }
-    #panel6 .toolbar{ gap: 4px; }
-    #panel6 .toolbar button.action{ padding: 7px 8px; }
+    #panel1 .toolbar, #panel6 .toolbar{ gap: 4px; }
+    #panel1 .toolbar button.action, #panel6 .toolbar button.action{ padding: 7px 8px; }
   }
 </style>
 <link rel="icon" type="image/png" href="assets/icon-192.png">
@@ -953,7 +974,6 @@
       <option value="5">4 · Kniha a doba dokončení psaní</option>
       <option value="6">5 · Křesťanská řecká písma</option>
       <option value="1">6 · Všech 66 knih</option>
-      <option value="7">7 · Všech 66 knih (čtverečky)</option>
     </select>
   </nav>
 
@@ -963,9 +983,10 @@
       <h2>Seřaď všech 66 knih<span class="help-icon hint-icon" id="hint1Icon" tabindex="0" style="display:none;">?<span class="tooltip">Knihy jsou zamíchané. Přetahováním (klikni, táhni a pusť) je seřaď do správného pořadí, v jakém jdou v Bibli za sebou — od Genesis po Zjevení. Pak klikni na „Zkontrolovat“.</span></span></h2>
       <p class="hint" id="hint1">Knihy jsou zamíchané. Přetahováním (klikni, táhni a pusť) je seřaď do správného pořadí, v jakém jdou v Bibli za sebou — od Genesis po Zjevení. Pak klikni na „Zkontrolovat“.</p>
       <div class="toolbar">
-        <button class="action" id="check1">Zkontrolovat</button>
+        <button class="action" id="check1" aria-label="Zkontrolovat"><span class="btn-full">Zkontrolovat</span><span class="btn-short" aria-hidden="true">✔</span></button>
         <button class="action secondary" id="shuffle1"><span class="btn-full">Zamíchat znovu</span><span class="btn-short">Další</span></button>
         <button class="action secondary" id="reveal1"><span class="btn-full">Zobrazit řešení</span><span class="btn-short">Řešení</span></button>
+        <button class="action secondary" id="viewToggle1" aria-label="Zobrazit jako mřížku"><span class="btn-full">🔲 Zobrazit jako mřížku</span><span class="btn-short" aria-hidden="true">🔲</span></button>
         <button class="action secondary" id="overview1" aria-label="Přehled biblických knih"><span class="btn-full">Přehled</span><span class="btn-short" aria-hidden="true">📖</span></button>
       </div>
       <div class="verdict" id="verdict1"></div>
@@ -1432,7 +1453,10 @@
 
   function attachSortable(container){
     // přetahování prstem i myší – viz assets/touch-sort.js
-    TouchSort.attach({ containers:[container], itemSel:".book-item", handleSel:".handle" });
+    // onEnd: po každém přetažení si uložíme stav hry (viz OBNOVENÍ STAVU
+    // níže), aby se po znovunačtení stránky (např. rozložení foldovacího
+    // telefonu) hráč vrátil tam, kde skončil.
+    TouchSort.attach({ containers:[container], itemSel:".book-item", handleSel:".handle", onEnd: scheduleSaveSnapshot });
   }
 
   function getDragAfterElement(container, y){
@@ -1455,7 +1479,7 @@
   // přetáhnout čtvereček i mezi dvěma bloky (Hebrejsko-aramejská /
   // Křesťanská řecká písma), ne jen v rámci jednoho z nich.
   function attachSortableGrid(...containers){
-    TouchSort.attach({ containers:containers, itemSel:".book-tile", grid:true });
+    TouchSort.attach({ containers:containers, itemSel:".book-tile", grid:true, onEnd: scheduleSaveSnapshot });
   }
 
   function placeTileAt(container, dragEl, x, y){
@@ -2128,6 +2152,52 @@
   const list1 = document.getElementById("list1");
   const verdict1 = document.getElementById("verdict1");
 
+  // Přepínač seznam / mřížka (stejný nápad jako u 5. hry) — u všech 66 knih
+  // ještě víc oceníš, že se nemusí tolik rolovat nahoru a dolů.
+  const viewToggle1 = document.getElementById("viewToggle1");
+  const VIEW1_KEY = "bibleGameMode1View";
+
+  function loadView1(){
+    try{
+      const saved = localStorage.getItem(VIEW1_KEY);
+      return saved === "grid" ? "grid" : "list";
+    }catch(err){
+      return "list";
+    }
+  }
+  function saveView1(mode){
+    try{ localStorage.setItem(VIEW1_KEY, mode); }catch(err){}
+  }
+
+  function updateViewToggle1Label(mode){
+    const full = viewToggle1.querySelector(".btn-full");
+    const short = viewToggle1.querySelector(".btn-short");
+    if(mode === "grid"){
+      full.textContent = "📋 Zobrazit jako seznam";
+      short.textContent = "📋";
+      viewToggle1.classList.add("toggle-on");
+      viewToggle1.setAttribute("aria-label", "Zobrazit jako seznam");
+    }else{
+      full.textContent = "🔲 Zobrazit jako mřížku";
+      short.textContent = "🔲";
+      viewToggle1.classList.remove("toggle-on");
+      viewToggle1.setAttribute("aria-label", "Zobrazit jako mřížku");
+    }
+  }
+
+  function applyView1(mode){
+    list1.classList.toggle("grid-mode", mode === "grid");
+    updateViewToggle1Label(mode);
+  }
+
+  applyView1(loadView1());
+
+  viewToggle1.addEventListener("click", ()=>{
+    const next = list1.classList.contains("grid-mode") ? "list" : "grid";
+    applyView1(next);
+    saveView1(next);
+  });
+
   function buildMode1(){
     roundScored[1] = false;
     roundRevealed[1] = false;
@@ -2184,7 +2254,10 @@
   document.getElementById("shuffle1").addEventListener("click", buildMode1);
   document.getElementById("shuffle1").addEventListener("click", maybeShowDailyTextReminder);
   document.getElementById("reveal1").addEventListener("click", revealMode1);
-  attachSortable(list1);
+  // grid:true zvládá správně i řazení v jednom sloupci (běžný seznam), takže
+  // funguje beze změny pro oba pohledy — jak seznam, tak mřížku vedle sebe
+  // (stejně jako u 5. hry).
+  TouchSort.attach({ containers:[list1], itemSel:".book-item", handleSel:".handle", grid:true, onEnd: scheduleSaveSnapshot });
   buildMode1();
 
   // ---------- MODE 2 ----------
@@ -2429,7 +2502,7 @@
   document.getElementById("reveal6").addEventListener("click", revealMode6);
   // grid:true zvládá správně i řazení v jednom sloupci (běžný seznam), takže
   // funguje beze změny pro oba pohledy — jak seznam, tak mřížku vedle sebe.
-  TouchSort.attach({ containers:[list6], itemSel:".book-item", handleSel:".handle", grid:true });
+  TouchSort.attach({ containers:[list6], itemSel:".book-item", handleSel:".handle", grid:true, onEnd: scheduleSaveSnapshot });
   buildMode6();
 
   // ---------- MODE 7 : Všech 66 knih (mřížka čtverečků) ----------
@@ -2722,17 +2795,152 @@
   const panels = { "1": document.getElementById("panel1"), "2": document.getElementById("panel2"), "3": document.getElementById("panel3"), "4": document.getElementById("panel4"), "5": document.getElementById("panel5"), "6": document.getElementById("panel6"), "7": document.getElementById("panel7") };
   modeSelect.addEventListener("change", ()=>{
     Object.values(panels).forEach(p=>p.classList.remove("active"));
-    panels[modeSelect.value].classList.add("active");
+    // Obranně: kdyby se (třeba ze starého uloženého stavu nebo odkazu)
+    // ocitla ve výběru hra, která už v nabídce není, prostě nic nepřepínej
+    // místo pádu na chybějícím panelu.
+    const panel = panels[modeSelect.value];
+    if(panel) panel.classList.add("active");
   });
 
   // Přímý odkaz na herní režim z rozcestníku: biblicke-knihy.html?hra=2
+  // (jen pokud taková hra opravdu existuje v nabídce — jinak nic neměň)
+  function modeExists(key){
+    return [...modeSelect.options].some(o=>o.value === key);
+  }
+
+  let linkedMode = null;
   try{
     const wanted = new URLSearchParams(location.search).get("hra");
-    if(wanted && panels[wanted]){
+    if(wanted && panels[wanted] && modeExists(wanted)){
+      linkedMode = wanted;
       modeSelect.value = wanted;
       modeSelect.dispatchEvent(new Event("change"));
     }
   }catch(e){}
+
+  // ---------- OBNOVENÍ STAVU PO ZNOVUNAČTENÍ STRÁNKY ----------
+  // Na skládacích telefonech (a někdy i jinde) rozložení/sbalení displeje
+  // vyvolá kompletní znovunačtení stránky — bez tohohle by hráč vždycky
+  // přistál zpátky na 1. hře s prázdnou tabulí. Proto si po každé smysluplné
+  // změně (přetažení, kliknutí na tlačítko, přepnutí hry) uložíme do
+  // localStorage, na čem hraje a jak to má rozházené/seřazené, a po načtení
+  // to zkusíme obnovit.
+  const GAME_STATE_KEY = "bibleGameState";
+
+  function snapshotContainer(container){
+    if(!container) return null;
+    const tokens = [...container.children].map(li=>{
+      if(li.dataset.idx !== undefined) return "i" + li.dataset.idx;
+      if(li.dataset.book !== undefined) return "b" + li.dataset.book;
+      return null;
+    });
+    return tokens.every(t=>t !== null) ? tokens : null;
+  }
+
+  function restoreContainer(container, tokens, factories){
+    if(!container || !Array.isArray(tokens) || !tokens.length) return null;
+    const made = [];
+    const indices = [];
+    for(const t of tokens){
+      const kind = t.charAt(0);
+      const idx = parseInt(t.slice(1), 10);
+      const factory = factories[kind];
+      if(!factory || isNaN(idx) || idx < 0 || idx >= BOOKS.length) return null;
+      made.push(factory(idx));
+      indices.push(idx);
+    }
+    container.innerHTML = "";
+    made.forEach(li=>container.appendChild(li));
+    return indices;
+  }
+
+  // Pro každý přetahovatelný seznam/mřížku: jak ho přečíst a jak ho (podle
+  // typu položek — podle indexu knihy, nebo podle přiřazené knihy u
+  // pisatelů/dob psaní) znovu postavit ze seznamu uložených indexů.
+  const STATE_LISTS = {
+    list1: { get: ()=>list1, factories: { i: makeItemWithArrows } },
+    list2: { get: ()=>list2, factories: { i: makeItem }, afterRestore: idxs=>{ mode2Pool = idxs.slice(); } },
+    list3: { get: ()=>list3, factories: { i: makeItem } },
+    list4books: { get: ()=>list4books, factories: { i: makeItem }, afterRestore: idxs=>{ mode4Selected = idxs.slice(); } },
+    list4writers: { get: ()=>list4writers, factories: { b: makeWriterItem } },
+    list5books: { get: ()=>list5books, factories: { i: makeItem }, afterRestore: idxs=>{ mode5Selected = idxs.slice(); } },
+    list5periods: { get: ()=>list5periods, factories: { b: makePeriodItem } },
+    list6: { get: ()=>list6, factories: { i: makeItem } },
+    grid7ot: { get: ()=>grid7ot, factories: { i: makeTile } },
+    grid7nt: { get: ()=>grid7nt, factories: { i: makeTile } }
+  };
+
+  function saveSnapshot(){
+    try{
+      const snap = { mode: modeSelect.value, scrollY: window.scrollY, lists: {} };
+      Object.keys(STATE_LISTS).forEach(key=>{
+        const tokens = snapshotContainer(STATE_LISTS[key].get());
+        if(tokens && tokens.length) snap.lists[key] = tokens;
+      });
+      localStorage.setItem(GAME_STATE_KEY, JSON.stringify(snap));
+    }catch(err){ /* localStorage nedostupné — v pořádku, jen se neobnoví */ }
+  }
+
+  let saveSnapshotTimer = null;
+  function scheduleSaveSnapshot(){
+    if(saveSnapshotTimer) clearTimeout(saveSnapshotTimer);
+    saveSnapshotTimer = setTimeout(saveSnapshot, 250);
+  }
+
+  function restoreSnapshot(){
+    let snap = null;
+    try{
+      const raw = localStorage.getItem(GAME_STATE_KEY);
+      if(raw) snap = JSON.parse(raw);
+    }catch(err){ return; }
+    if(!snap || typeof snap !== "object") return;
+
+    // Pokud hráč přišel výslovným odkazem z rozcestníku (?hra=...), ten má
+    // přednost před starým uloženým režimem.
+    if(!linkedMode && snap.mode && panels[snap.mode] && modeExists(snap.mode)){
+      modeSelect.value = snap.mode;
+      modeSelect.dispatchEvent(new Event("change"));
+    }
+
+    if(snap.lists){
+      Object.keys(snap.lists).forEach(key=>{
+        const def = STATE_LISTS[key];
+        if(!def) return;
+        const indices = restoreContainer(def.get(), snap.lists[key], def.factories);
+        if(indices && def.afterRestore) def.afterRestore(indices);
+      });
+      syncColumnHeights(list4books, list4writers);
+      syncColumnHeights(list5books, list5periods);
+    }
+
+    if(typeof snap.scrollY === "number" && snap.scrollY > 0){
+      // Rozložení stránky se teprve skládá (fonty, obrázky…), proto scroll
+      // obnovíme ještě jednou s malým zpožděním.
+      setTimeout(()=>{ window.scrollTo(0, snap.scrollY); }, 50);
+      setTimeout(()=>{ window.scrollTo(0, snap.scrollY); }, 300);
+    }
+  }
+
+  restoreSnapshot();
+
+  // Ulož stav při každé akci, která mění obsah nebo rozložení hry.
+  [
+    "check1","shuffle1","reveal1","viewToggle1",
+    "check2","next2","reveal2",
+    "check3","shuffle3","reveal3",
+    "check4","shuffle4","reveal4",
+    "check5","shuffle5","reveal5",
+    "check6","shuffle6","reveal6","viewToggle6",
+    "check7","shuffle7","reveal7"
+  ].forEach(id=>{
+    const el = document.getElementById(id);
+    if(el) el.addEventListener("click", scheduleSaveSnapshot);
+  });
+  modeSelect.addEventListener("change", scheduleSaveSnapshot);
+  document.addEventListener("visibilitychange", ()=>{
+    if(document.visibilityState === "hidden") saveSnapshot();
+  });
+  window.addEventListener("pagehide", saveSnapshot);
 
 })();
 </script>
