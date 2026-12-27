@@ -506,16 +506,21 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
+    gap: 6px;
   }
-  #panel1 .toolbar button.action, #panel6 .toolbar button.action{ flex: 0 0 auto; }
-  /* Tyhle dva panely přechází na zkrácené popisky tlačítek už na širších
-     šířkách než ostatní panely (ne až pod 480px) — s pěti tlačítky se jinak
-     na středně širokých obrazovkách (např. rozložený foldovací telefon)
-     poslední tlačítko nevejde a lišta se ošklivě vodorovně posouvá. */
-  @media (max-width: 900px){
+  #panel1 .toolbar button.action, #panel6 .toolbar button.action{
+    flex: 0 0 auto;
+    padding: 9px 10px;
+    font-size: 0.9em;
+  }
+  /* Tyhle dva panely mají o jedno tlačítko navíc (přepínač seznam/mřížka), takže
+     mají těsnější rozestupy než ostatní panely a pod touto šířkou (přibližně
+     odpovídá rozloženému foldovacímu telefonu, kam se popisky ještě vejdou)
+     přechází na zkrácené popisky tlačítek — jinak by se poslední tlačítko
+     nevešlo a lišta by se ošklivě vodorovně posouvala. */
+  @media (max-width: 660px){
     #panel1 .btn-full, #panel6 .btn-full{ display:none; }
     #panel1 .btn-short, #panel6 .btn-short{ display:inline; }
-    #panel1 .toolbar, #panel6 .toolbar{ gap: 6px; }
     #panel1 .toolbar button.action, #panel6 .toolbar button.action{ padding: 8px 9px; font-size: 0.85em; }
   }
 
@@ -986,7 +991,7 @@
         <button class="action" id="check1" aria-label="Zkontrolovat"><span class="btn-full">Zkontrolovat</span><span class="btn-short" aria-hidden="true">✔</span></button>
         <button class="action secondary" id="shuffle1"><span class="btn-full">Zamíchat znovu</span><span class="btn-short">Další</span></button>
         <button class="action secondary" id="reveal1"><span class="btn-full">Zobrazit řešení</span><span class="btn-short">Řešení</span></button>
-        <button class="action secondary" id="viewToggle1" aria-label="Zobrazit jako mřížku"><span class="btn-full">🔲 Zobrazit jako mřížku</span><span class="btn-short" aria-hidden="true">🔲</span></button>
+        <button class="action secondary" id="viewToggle1" aria-label="Zobrazit jako mřížku"><span class="btn-full">🔲 Mřížka</span><span class="btn-short" aria-hidden="true">🔲</span></button>
         <button class="action secondary" id="overview1" aria-label="Přehled biblických knih"><span class="btn-full">Přehled</span><span class="btn-short" aria-hidden="true">📖</span></button>
       </div>
       <div class="verdict" id="verdict1"></div>
@@ -1132,7 +1137,7 @@
         <button class="action" id="check6" aria-label="Zkontrolovat"><span class="btn-full">Zkontrolovat</span><span class="btn-short" aria-hidden="true">✔</span></button>
         <button class="action secondary" id="shuffle6"><span class="btn-full">Zamíchat znovu</span><span class="btn-short">Další</span></button>
         <button class="action secondary" id="reveal6"><span class="btn-full">Zobrazit řešení</span><span class="btn-short">Řešení</span></button>
-        <button class="action secondary" id="viewToggle6" aria-label="Zobrazit jako mřížku"><span class="btn-full">🔲 Zobrazit jako mřížku</span><span class="btn-short" aria-hidden="true">🔲</span></button>
+        <button class="action secondary" id="viewToggle6" aria-label="Zobrazit jako mřížku"><span class="btn-full">🔲 Mřížka</span><span class="btn-short" aria-hidden="true">🔲</span></button>
         <button class="action secondary" id="overview6" aria-label="Přehled biblických knih"><span class="btn-full">Přehled</span><span class="btn-short" aria-hidden="true">📖</span></button>
       </div>
       <div class="verdict" id="verdict6"></div>
@@ -2173,12 +2178,12 @@
     const full = viewToggle1.querySelector(".btn-full");
     const short = viewToggle1.querySelector(".btn-short");
     if(mode === "grid"){
-      full.textContent = "📋 Zobrazit jako seznam";
+      full.textContent = "📋 Seznam";
       short.textContent = "📋";
       viewToggle1.classList.add("toggle-on");
       viewToggle1.setAttribute("aria-label", "Zobrazit jako seznam");
     }else{
-      full.textContent = "🔲 Zobrazit jako mřížku";
+      full.textContent = "🔲 Mřížka";
       short.textContent = "🔲";
       viewToggle1.classList.remove("toggle-on");
       viewToggle1.setAttribute("aria-label", "Zobrazit jako mřížku");
@@ -2422,12 +2427,12 @@
     const full = viewToggle6.querySelector(".btn-full");
     const short = viewToggle6.querySelector(".btn-short");
     if(mode === "grid"){
-      full.textContent = "📋 Zobrazit jako seznam";
+      full.textContent = "📋 Seznam";
       short.textContent = "📋";
       viewToggle6.classList.add("toggle-on");
       viewToggle6.setAttribute("aria-label", "Zobrazit jako seznam");
     }else{
-      full.textContent = "🔲 Zobrazit jako mřížku";
+      full.textContent = "🔲 Mřížka";
       short.textContent = "🔲";
       viewToggle6.classList.remove("toggle-on");
       viewToggle6.setAttribute("aria-label", "Zobrazit jako mřížku");
