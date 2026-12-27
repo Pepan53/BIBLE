@@ -42,9 +42,14 @@
     var st = null;
 
     // dotykové chování nastavit předem (touch-action se čte při začátku dotyku)
+    // U mřížky (grid:true) bývá úchyt (handle) schovaný (nahrazen zkratkou knihy),
+    // takže na něj prst nikdy nesáhne – bez touch-action:none přímo na položce
+    // by si ji telefon občas "vzal" jako rolování uprostřed tažení a položka by
+    // se pustila, kde zrovna prst byl (uživatel hlásí „to mi upadne cestou“).
     var pre = document.createElement("style");
     pre.textContent = itemSel + "{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; }" +
-      (handleSel ? itemSel + " " + handleSel + "{ touch-action:none; }" : "");
+      (handleSel ? itemSel + " " + handleSel + "{ touch-action:none; }" : "") +
+      (grid ? itemSel + "{ touch-action:none; }" : "");
     document.head.appendChild(pre);
 
     function setupItem(el){
@@ -105,7 +110,14 @@
       g.classList.remove("dragging","drop-target","correct","incorrect");
       g.style.width = r.width + "px";
       g.style.height = r.height + "px";
-      document.body.appendChild(g);
+      // Duch se vkládá do STEJNÉHO rodiče jako tažená položka (ne do <body>) –
+      // "position:fixed" ho stejně nechá volně plavat nad vším, ale takhle
+      // zůstane potomkem např. ".sortable-list.grid-mode", takže se na něj
+      // dál vztahují pravidla CSS specifická pro mřížku (skrytý název knihy,
+      // zobrazená zkratka, malý čtvercový rozměr). Bez téhle drobnosti duch
+      // mimo mřížku "zapomněl", že je čtvereček, a ukázal se jako široký
+      // obdélník s celým názvem knihy (např. "2. Korinťanům").
+      el.parentNode.appendChild(g);
       st.ghost = g;
       moveGhost();
       el.classList.add("dragging");
@@ -222,15 +234,38 @@
     function placeTile(container, el, x, y){
       var tiles = [].filter.call(container.querySelectorAll(itemSel), function(t){ return t !== el; });
       if(!tiles.length){ container.appendChild(el); return; }
-      var closest = null, cd = Infinity;
-      tiles.forEach(function(t){
+      // Nejdřív najdeme nejbližší ŘÁDEK (podle svislé polohy), teprve pak
+      // nejbližší čtvereček v tomhle řádku vodorovně. Dřív se hledal rovnou
+      // prostorově nejbližší čtvereček (Euklidovská vzdálenost) – u prstu
+      // blízko hranice dvou řádků to uměl "přeskočit" diagonálně do sousedního
+      // řádku, takže se položka zařadila o řádek jinam, než uživatel mířil.
+      var rects = tiles.map(function(t){
         var b = t.getBoundingClientRect();
-        var cx = b.left + b.width/2, cy = b.top + b.height/2;
-        var d = (x-cx)*(x-cx) + (y-cy)*(y-cy);
-        if(d < cd){ cd = d; closest = {el:t, cx:cx, cy:cy, h:b.height}; }
+        return { el: t, cx: b.left + b.width/2, cy: b.top + b.height/2, h: b.height };
       });
-      var sameRow = Math.abs(y - closest.cy) < closest.h * 0.6;
-      var after = sameRow ? (x > closest.cx) : (y > closest.cy);
+      rects.sort(function(a,b){ return a.cy - b.cy; });
+      var rows = [];
+      rects.forEach(function(r){
+        var row = rows[rows.length - 1];
+        if(row && Math.abs(r.cy - row.cy) < row.h * 0.6){
+          row.items.push(r);
+          row.cy = (row.cy * row.n + r.cy) / (row.n + 1);
+          row.n++;
+        }else{
+          rows.push({ cy: r.cy, h: r.h, n: 1, items: [r] });
+        }
+      });
+      var bestRow = rows[0], bd = Infinity;
+      rows.forEach(function(row){
+        var d = Math.abs(y - row.cy);
+        if(d < bd){ bd = d; bestRow = row; }
+      });
+      var closest = bestRow.items[0], cd = Infinity;
+      bestRow.items.forEach(function(r){
+        var d = Math.abs(x - r.cx);
+        if(d < cd){ cd = d; closest = r; }
+      });
+      var after = x > closest.cx;
       var ref = after ? closest.el.nextElementSibling : closest.el;
       if(ref === el) return;
       if(ref) container.insertBefore(el, ref); else container.appendChild(el);
