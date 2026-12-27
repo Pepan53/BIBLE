@@ -498,6 +498,16 @@
     border-color: var(--maroon);
   }
   .btn-short{ display:none; }
+  /* Panel 6 má o jedno tlačítko navíc (přepínač seznam/mřížka), takže se
+     snadno zalomí na dva řádky — místo zalamování radši necháme lištu
+     v jednom řádku a případný přetok řeší vodorovné posouvání. */
+  #panel6 .toolbar{
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  #panel6 .toolbar button.action{ flex: 0 0 auto; }
 
   .score{
     margin-left: auto;
@@ -578,26 +588,39 @@
 
   .sortable-list.grid-mode{
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
     gap: 8px;
   }
   .sortable-list.grid-mode .book-item{
     width: auto;
     min-width: 0;
     margin: 0;
-    aspect-ratio: auto;
-    min-height: 68px;
-    padding: 8px 8px;
+    aspect-ratio: 1;
+    min-height: 0;
+    padding: 4px;
     flex-direction: column;
     justify-content: center;
     text-align: center;
-    gap: 4px;
-    font-size: 0.92em;
+    gap: 0;
+    font-size: 0.85em;
+    line-height: 1.15;
   }
   .sortable-list.grid-mode .book-item .handle{ display: none; }
+  .sortable-list.grid-mode .book-item .name{ display: none; }
+  .sortable-list.grid-mode .book-item .abbr{ display: inline; }
   @media (max-width: 480px){
-    .sortable-list.grid-mode{ grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
-    .sortable-list.grid-mode .book-item{ min-height: 58px; font-size: 0.82em; padding: 6px; }
+    .sortable-list.grid-mode{ grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; }
+    .sortable-list.grid-mode .book-item{ font-size: 0.78em; }
+  }
+  @media (min-width: 640px){
+    .sortable-list.grid-mode{ grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+    .sortable-list.grid-mode .book-item{
+      aspect-ratio: auto;
+      min-height: 64px;
+      padding: 8px 10px;
+      font-size: 1.05em;
+      border-radius: 10px;
+    }
   }
 
   .two-col{
@@ -783,6 +806,7 @@
     font-weight: 700;
   }
   .book-item .name{ flex: 1; }
+  .book-item .abbr{ display: none; }
   .book-item.dragging{ opacity: 0.3; }
   .book-item.drop-target{ border-color: var(--gold); }
   .book-item.correct{
@@ -844,6 +868,8 @@
     .btn-short{ display:inline; }
     .toolbar{ gap: 6px; }
     .toolbar button.action{ padding: 8px 9px; font-size: 0.85em; }
+    #panel6 .toolbar{ gap: 4px; }
+    #panel6 .toolbar button.action{ padding: 7px 8px; }
   }
 </style>
 <link rel="icon" type="image/png" href="assets/icon-192.png">
@@ -1082,10 +1108,10 @@
       <h2>Seřaď Křesťanská řecká písma<span class="help-icon hint-icon" id="hint6Icon" tabindex="0" style="display:none;">?<span class="tooltip">Zamíchá se všech 27 knih Křesťanských řeckých písem (Matouš až Zjevení). Přetahováním je seřaď do správného pořadí, pak klikni na „Zkontrolovat“.</span></span></h2>
       <p class="hint" id="hint6">Zamíchá se všech 27 knih Křesťanských řeckých písem (Matouš až Zjevení). Přetahováním je seřaď do správného pořadí, pak klikni na „Zkontrolovat“.</p>
       <div class="toolbar">
-        <button class="action" id="check6">Zkontrolovat</button>
+        <button class="action" id="check6" aria-label="Zkontrolovat"><span class="btn-full">Zkontrolovat</span><span class="btn-short" aria-hidden="true">✔</span></button>
         <button class="action secondary" id="shuffle6"><span class="btn-full">Zamíchat znovu</span><span class="btn-short">Další</span></button>
         <button class="action secondary" id="reveal6"><span class="btn-full">Zobrazit řešení</span><span class="btn-short">Řešení</span></button>
-        <button class="action secondary" id="viewToggle6"><span class="btn-full">🔲 Zobrazit jako mřížku</span><span class="btn-short">🔲 Mřížka</span></button>
+        <button class="action secondary" id="viewToggle6" aria-label="Zobrazit jako mřížku"><span class="btn-full">🔲 Zobrazit jako mřížku</span><span class="btn-short" aria-hidden="true">🔲</span></button>
         <button class="action secondary" id="overview6" aria-label="Přehled biblických knih"><span class="btn-full">Přehled</span><span class="btn-short" aria-hidden="true">📖</span></button>
       </div>
       <div class="verdict" id="verdict6"></div>
@@ -1314,7 +1340,7 @@
     li.className = "book-item";
     li.draggable = false;
     li.dataset.idx = bookIndex;
-    li.innerHTML = '<span class="handle">☰</span><span class="name">'+BOOKS[bookIndex]+'</span>';
+    li.innerHTML = '<span class="handle">☰</span><span class="name">'+BOOKS[bookIndex]+'</span><span class="abbr">'+BOOK_ABBR[bookIndex]+'</span>';
     return li;
   }
 
@@ -2324,12 +2350,14 @@
     const short = viewToggle6.querySelector(".btn-short");
     if(mode === "grid"){
       full.textContent = "📋 Zobrazit jako seznam";
-      short.textContent = "📋 Seznam";
+      short.textContent = "📋";
       viewToggle6.classList.add("toggle-on");
+      viewToggle6.setAttribute("aria-label", "Zobrazit jako seznam");
     }else{
       full.textContent = "🔲 Zobrazit jako mřížku";
-      short.textContent = "🔲 Mřížka";
+      short.textContent = "🔲";
       viewToggle6.classList.remove("toggle-on");
+      viewToggle6.setAttribute("aria-label", "Zobrazit jako mřížku");
     }
   }
 
