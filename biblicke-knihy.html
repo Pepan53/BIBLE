@@ -492,6 +492,11 @@
     border: 1.5px solid var(--maroon);
   }
   button.action.secondary:hover{ background: var(--hover-tint); }
+  button.action.toggle-on{
+    background: var(--maroon);
+    color: #fff8ec;
+    border-color: var(--maroon);
+  }
   .btn-short{ display:none; }
 
   .score{
@@ -570,6 +575,30 @@
     transition: background .25s ease, border-color .25s ease;
   }
   #list2.sortable-list, #list3.sortable-list, #list6.sortable-list, #list1.sortable-list{ max-height: none; }
+
+  .sortable-list.grid-mode{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 8px;
+  }
+  .sortable-list.grid-mode .book-item{
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    aspect-ratio: auto;
+    min-height: 68px;
+    padding: 8px 8px;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 4px;
+    font-size: 0.92em;
+  }
+  .sortable-list.grid-mode .book-item .handle{ display: none; }
+  @media (max-width: 480px){
+    .sortable-list.grid-mode{ grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+    .sortable-list.grid-mode .book-item{ min-height: 58px; font-size: 0.82em; padding: 6px; }
+  }
 
   .two-col{
     display:flex;
@@ -1056,6 +1085,7 @@
         <button class="action" id="check6">Zkontrolovat</button>
         <button class="action secondary" id="shuffle6"><span class="btn-full">Zamíchat znovu</span><span class="btn-short">Další</span></button>
         <button class="action secondary" id="reveal6"><span class="btn-full">Zobrazit řešení</span><span class="btn-short">Řešení</span></button>
+        <button class="action secondary" id="viewToggle6"><span class="btn-full">🔲 Zobrazit jako mřížku</span><span class="btn-short">🔲 Mřížka</span></button>
         <button class="action secondary" id="overview6" aria-label="Přehled biblických knih"><span class="btn-full">Přehled</span><span class="btn-short" aria-hidden="true">📖</span></button>
       </div>
       <div class="verdict" id="verdict6"></div>
@@ -2271,6 +2301,51 @@
 
   const list6 = document.getElementById("list6");
   const verdict6 = document.getElementById("verdict6");
+  const viewToggle6 = document.getElementById("viewToggle6");
+  const VIEW6_KEY = "bibleGameMode6View";
+
+  // Přepínač zobrazení pro hru 5 (obdélníčky pod sebou / čtverečky vedle sebe
+  // v řadách) — volba se pamatuje i po zavření/obnovení stránky, ať hráč
+  // nemusí přepínat znovu při každé návštěvě.
+  function loadView6(){
+    try{
+      const saved = localStorage.getItem(VIEW6_KEY);
+      return saved === "grid" ? "grid" : "list";
+    }catch(err){
+      return "list";
+    }
+  }
+  function saveView6(mode){
+    try{ localStorage.setItem(VIEW6_KEY, mode); }catch(err){}
+  }
+
+  function updateViewToggle6Label(mode){
+    const full = viewToggle6.querySelector(".btn-full");
+    const short = viewToggle6.querySelector(".btn-short");
+    if(mode === "grid"){
+      full.textContent = "📋 Zobrazit jako seznam";
+      short.textContent = "📋 Seznam";
+      viewToggle6.classList.add("toggle-on");
+    }else{
+      full.textContent = "🔲 Zobrazit jako mřížku";
+      short.textContent = "🔲 Mřížka";
+      viewToggle6.classList.remove("toggle-on");
+    }
+  }
+
+  function applyView6(mode){
+    list6.classList.toggle("grid-mode", mode === "grid");
+    updateViewToggle6Label(mode);
+  }
+
+  applyView6(loadView6());
+
+  viewToggle6.addEventListener("click", ()=>{
+    const next = list6.classList.contains("grid-mode") ? "list" : "grid";
+    applyView6(next);
+    saveView6(next);
+  });
+
   function buildMode6(){
     roundScored[6] = false;
     roundRevealed[6] = false;
@@ -2324,7 +2399,9 @@
   document.getElementById("shuffle6").addEventListener("click", buildMode6);
   document.getElementById("shuffle6").addEventListener("click", maybeShowDailyTextReminder);
   document.getElementById("reveal6").addEventListener("click", revealMode6);
-  attachSortable(list6);
+  // grid:true zvládá správně i řazení v jednom sloupci (běžný seznam), takže
+  // funguje beze změny pro oba pohledy — jak seznam, tak mřížku vedle sebe.
+  TouchSort.attach({ containers:[list6], itemSel:".book-item", handleSel:".handle", grid:true });
   buildMode6();
 
   // ---------- MODE 7 : Všech 66 knih (mřížka čtverečků) ----------
