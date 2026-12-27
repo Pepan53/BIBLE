@@ -207,7 +207,12 @@
     }
 
     function afterElement(container, y){
-      var els = container.querySelectorAll(itemSel);
+      // Duch (plovoucí kopie pod prstem) teď bydlí uvnitř stejného kontejneru
+      // jako přetahovaná položka (kvůli správnému CSS v mřížce), takže by ho
+      // tenhle výběr jinak započítal jako další "položku" na jeho aktuální
+      // (plovoucí) pozici a posunul výpočet úplně mimo – proto se tu duch
+      // výslovně vynechává.
+      var els = container.querySelectorAll(itemSel + ":not(.ts-ghost)");
       var best = {offset: -Infinity, element: null};
       for(var i=0;i<els.length;i++){
         var it = els[i];
@@ -232,7 +237,9 @@
     }
 
     function placeTile(container, el, x, y){
-      var tiles = [].filter.call(container.querySelectorAll(itemSel), function(t){ return t !== el; });
+      // Vynecháme ducha (viz poznámka u afterElement) – jinak by se počítal
+      // jako další dlaždice přímo pod prstem a kazil řazení.
+      var tiles = [].filter.call(container.querySelectorAll(itemSel + ":not(.ts-ghost)"), function(t){ return t !== el; });
       if(!tiles.length){ container.appendChild(el); return; }
       // Nejdřív najdeme nejbližší ŘÁDEK (podle svislé polohy), teprve pak
       // nejbližší čtvereček v tomhle řádku vodorovně. Dřív se hledal rovnou
