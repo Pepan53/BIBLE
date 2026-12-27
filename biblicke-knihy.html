@@ -677,7 +677,10 @@
     flex: 1 1 0;
     min-width: 0;
   }
-  .solution-wrap .col h3{
+  /* Přímý potomek (ne libovolný vnořený nadpis) – jinak by tohle schovávalo
+     i nadpisy bloků Hebrejsko-aramejská/Křesťanská řecká písma u mřížky
+     66 knih, které jsou vnořené hlouběji uvnitř téhož ".col". */
+  .solution-wrap .col > h3{
     font-family: var(--heading-font);
     color: var(--gold-dark);
     font-size: 0.95em;
@@ -688,7 +691,7 @@
     letter-spacing: 0.5px;
     display: none;
   }
-  .solution-wrap.revealed .col h3{ display: block; }
+  .solution-wrap.revealed .col > h3{ display: block; }
   .solution-wrap .solution-col{ display: none; }
   .solution-wrap.revealed .solution-col{ display: block; }
   .solution-wrap .sortable-list{ max-height: none; }
@@ -999,6 +1002,12 @@
         <div class="col">
           <h3>Tvé pořadí</h3>
           <ul class="sortable-list" id="list1"></ul>
+          <div id="list1GridWrap" style="display:none;">
+            <h3 class="tile-section-title">Hebrejsko-aramejská písma</h3>
+            <ul class="book-tile-grid" id="list1ot"></ul>
+            <h3 class="tile-section-title">Křesťanská řecká písma</h3>
+            <ul class="book-tile-grid" id="list1nt"></ul>
+          </div>
         </div>
         <div class="col solution-col">
           <h3>Správné řešení</h3>
@@ -2155,10 +2164,16 @@
 
   // ---------- MODE 1 ----------
   const list1 = document.getElementById("list1");
+  const list1GridWrap = document.getElementById("list1GridWrap");
+  const list1ot = document.getElementById("list1ot");
+  const list1nt = document.getElementById("list1nt");
   const verdict1 = document.getElementById("verdict1");
 
   // Přepínač seznam / mřížka (stejný nápad jako u 5. hry) — u všech 66 knih
-  // ještě víc oceníš, že se nemusí tolik rolovat nahoru a dolů.
+  // ještě víc oceníš, že se nemusí tolik rolovat nahoru a dolů. V mřížce se
+  // navíc (na přání) dělí na dva bloky — Hebrejsko-aramejská a Křesťanská
+  // řecká písma — aby šlo knihy nejdřív roztřídit mezi bloky a teprve pak
+  // je v rámci bloku doladit do přesného pořadí.
   const viewToggle1 = document.getElementById("viewToggle1");
   const VIEW1_KEY = "bibleGameMode1View";
 
@@ -2190,15 +2205,44 @@
     }
   }
 
+  // Jednosloupcový seznam (list1) a dvoublokovou mřížku (list1ot + list1nt)
+  // vedeme jako dvě různé podoby TÉHOŽ pořadí 66 knih. Při přepnutí pohledu
+  // se aktuální pořadí z té viditelné podoby přečte a tou druhou se znovu
+  // postaví (rozdělení na mřížku je vždy přesně na 39. knize — hranice mezi
+  // Hebrejsko-aramejskými a Křesťanskými řeckými písmy), aby se při přepínání
+  // nic z rozehrané snahy neztratilo.
+  function syncListToGrid(){
+    const idxs = [...list1.querySelectorAll(".book-item")].map(li=>parseInt(li.dataset.idx,10));
+    list1ot.innerHTML = "";
+    list1nt.innerHTML = "";
+    idxs.slice(0,39).forEach(idx=>{ list1ot.appendChild(makeTile(idx)); });
+    idxs.slice(39,66).forEach(idx=>{ list1nt.appendChild(makeTile(idx)); });
+  }
+
+  function syncGridToList(){
+    const idxs = [...list1ot.querySelectorAll(".book-tile")].map(li=>parseInt(li.dataset.idx,10))
+      .concat([...list1nt.querySelectorAll(".book-tile")].map(li=>parseInt(li.dataset.idx,10)));
+    list1.innerHTML = "";
+    idxs.forEach(idx=>{ list1.appendChild(makeItemWithArrows(idx)); });
+  }
+
   function applyView1(mode){
-    list1.classList.toggle("grid-mode", mode === "grid");
+    if(mode === "grid"){
+      syncListToGrid();
+      list1.style.display = "none";
+      list1GridWrap.style.display = "";
+    }else{
+      syncGridToList();
+      list1.style.display = "";
+      list1GridWrap.style.display = "none";
+    }
     updateViewToggle1Label(mode);
   }
 
   applyView1(loadView1());
 
   viewToggle1.addEventListener("click", ()=>{
-    const next = list1.classList.contains("grid-mode") ? "list" : "grid";
+    const next = list1GridWrap.style.display === "none" ? "grid" : "list";
     applyView1(next);
     saveView1(next);
   });
@@ -2209,27 +2253,49 @@
     verdict1.className = "verdict";
     verdict1.textContent = "";
     list1.innerHTML = "";
+    list1ot.innerHTML = "";
+    list1nt.innerHTML = "";
     hideSolutionColumn(1);
     list1.classList.remove("hide-arrows");
+    // Stejné zamíchání se rozdělí na obě podoby (seznam i mřížka), aby měly
+    // obě hned od začátku stejná data, ať si hráč přepne pohled kdykoli.
     const order = shuffle(BOOKS.map((_,i)=>i));
     order.forEach(idx=>{
       list1.appendChild(makeItemWithArrows(idx));
     });
+    order.slice(0,39).forEach(idx=>{ list1ot.appendChild(makeTile(idx)); });
+    order.slice(39,66).forEach(idx=>{ list1nt.appendChild(makeTile(idx)); });
   }
 
   function checkMode1(){
-    clearVerdictStyles(list1);
-    const items = [...list1.querySelectorAll(".book-item")];
+    const gridActive = list1GridWrap.style.display !== "none";
     let correct = 0;
-    items.forEach((li, pos)=>{
-      const idx = parseInt(li.dataset.idx,10);
-      if(idx === pos){
-        li.classList.add("correct");
-        correct++;
-      }else{
-        li.classList.add("incorrect");
-      }
-    });
+    if(gridActive){
+      clearTileStyles(list1ot);
+      clearTileStyles(list1nt);
+      [...list1ot.querySelectorAll(".book-tile")].forEach((li, pos)=>{
+        const idx = parseInt(li.dataset.idx,10);
+        if(idx === pos){ li.classList.add("correct"); correct++; }
+        else{ li.classList.add("incorrect"); }
+      });
+      [...list1nt.querySelectorAll(".book-tile")].forEach((li, pos)=>{
+        const idx = parseInt(li.dataset.idx,10);
+        if(idx === 39+pos){ li.classList.add("correct"); correct++; }
+        else{ li.classList.add("incorrect"); }
+      });
+    }else{
+      clearVerdictStyles(list1);
+      const items = [...list1.querySelectorAll(".book-item")];
+      items.forEach((li, pos)=>{
+        const idx = parseInt(li.dataset.idx,10);
+        if(idx === pos){
+          li.classList.add("correct");
+          correct++;
+        }else{
+          li.classList.add("incorrect");
+        }
+      });
+    }
     const pointsMsg = scoreRoundOnce(1, correct, 66, 30);
     verdict1.classList.add("show");
     if(correct === 66){
@@ -2246,8 +2312,11 @@
   function revealMode1(){
     roundRevealed[1] = true;
     list1.classList.add("hide-arrows");
+    const gridActive = list1GridWrap.style.display !== "none";
     const target = BOOKS.map((_, idx)=>idx);
-    const allCorrect = isListFullyCorrect(list1, target);
+    const allCorrect = gridActive
+      ? (isTileGridFullyCorrect(list1ot, target.slice(0,39)) && isTileGridFullyCorrect(list1nt, target.slice(39,66)))
+      : isListFullyCorrect(list1, target);
     showSolutionColumn(1, target);
     verdict1.className = allCorrect ? "verdict show perfect" : "verdict show partial";
     verdict1.textContent = allCorrect
@@ -2259,10 +2328,8 @@
   document.getElementById("shuffle1").addEventListener("click", buildMode1);
   document.getElementById("shuffle1").addEventListener("click", maybeShowDailyTextReminder);
   document.getElementById("reveal1").addEventListener("click", revealMode1);
-  // grid:true zvládá správně i řazení v jednom sloupci (běžný seznam), takže
-  // funguje beze změny pro oba pohledy — jak seznam, tak mřížku vedle sebe
-  // (stejně jako u 5. hry).
-  TouchSort.attach({ containers:[list1], itemSel:".book-item", handleSel:".handle", grid:true, onEnd: scheduleSaveSnapshot });
+  attachSortable(list1);
+  attachSortableGrid(list1ot, list1nt);
   buildMode1();
 
   // ---------- MODE 2 ----------
@@ -2864,6 +2931,8 @@
   // pisatelů/dob psaní) znovu postavit ze seznamu uložených indexů.
   const STATE_LISTS = {
     list1: { get: ()=>list1, factories: { i: makeItemWithArrows } },
+    list1ot: { get: ()=>list1ot, factories: { i: makeTile } },
+    list1nt: { get: ()=>list1nt, factories: { i: makeTile } },
     list2: { get: ()=>list2, factories: { i: makeItem }, afterRestore: idxs=>{ mode2Pool = idxs.slice(); } },
     list3: { get: ()=>list3, factories: { i: makeItem } },
     list4books: { get: ()=>list4books, factories: { i: makeItem }, afterRestore: idxs=>{ mode4Selected = idxs.slice(); } },
