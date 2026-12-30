@@ -1197,6 +1197,31 @@
 (function(){
   "use strict";
 
+  // ---------- NOVÝ DEN = ZPĚT NA ROZCESTNÍK ----------
+  // Obnovení rozehrané hry po znovunačtení stránky (viz "OBNOVENÍ STAVU" níže)
+  // je skvělé v rámci jednoho hraní (např. otevření/zavření foldu), ale ne
+  // druhý den — jinak by hráč vždycky přistál uprostřed včerejší hry, třeba
+  // i na už vyhodnoceném kole (a klikem na „Zkontrolovat“ by si body
+  // připsal podruhé). Pokud je poslední uložený stav z jiného dne než dnes
+  // a hráč nepřišel výslovným odkazem na konkrétní hru (?hra=...), pošleme
+  // ho rovnou na rozcestník — tahle kontrola musí proběhnout úplně na
+  // začátku, ještě než se cokoli staví, ať se stará hra vůbec nestihne mihnout.
+  try{
+    const hasExplicitGameLink = !!new URLSearchParams(location.search).get("hra");
+    if(!hasExplicitGameLink){
+      const raw = localStorage.getItem("bibleGameState");
+      if(raw){
+        const snap = JSON.parse(raw);
+        const savedAt = snap && typeof snap.savedAt === "number" ? snap.savedAt : null;
+        const isSameDay = savedAt !== null && new Date(savedAt).toDateString() === new Date().toDateString();
+        if(!isSameDay){
+          location.href = "index.html";
+          return;
+        }
+      }
+    }
+  }catch(err){ /* localStorage/JSON nedostupné — pokračuj normálně */ }
+
   // ---------- VZHLED (klasický / světlý přátelský / tmavý) ----------
   // Bez výslovné volby hráče se vzhled řídí systémovým nastavením
   // (tmavý režim systému -> tmavé zobrazení hry). Jakmile hráč klikne
@@ -2946,7 +2971,7 @@
 
   function saveSnapshot(){
     try{
-      const snap = { mode: modeSelect.value, scrollY: window.scrollY, lists: {} };
+      const snap = { mode: modeSelect.value, scrollY: window.scrollY, savedAt: Date.now(), lists: {} };
       Object.keys(STATE_LISTS).forEach(key=>{
         const tokens = snapshotContainer(STATE_LISTS[key].get());
         if(tokens && tokens.length) snap.lists[key] = tokens;
