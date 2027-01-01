@@ -1197,35 +1197,38 @@
 (function(){
   "use strict";
 
-  // ---------- NOVÝ DEN = ZPĚT NA ROZCESTNÍK ----------
+  // ---------- NOVÝ DEN = ZAČÍT OD ZAČÁTKU ----------
   // Obnovení rozehrané hry po znovunačtení stránky (viz "OBNOVENÍ STAVU" níže)
   // je skvělé v rámci jednoho hraní (např. otevření/zavření foldu), ale ne
   // druhý den — jinak by hráč vždycky přistál uprostřed včerejší hry, třeba
   // i na už vyhodnoceném kole (a klikem na „Zkontrolovat“ by si body
-  // připsal podruhé). Pokud je poslední uložený stav z jiného dne než dnes,
-  // pošleme hráče rovnou na rozcestník — ALE JEN pokud sem nepřišel kliknutím
-  // (ať už na konkrétní hru přes ?hra=..., nebo na hlavní kartu bez parametru
-  // — obojí má v prohlížeči neprázdné document.referrer, protože jde o odkaz
-  // ZEVNITŘ appky). Bez tohohle rozlišení by i obyčejné kliknutí z rozcestníku
-  // na "Pořadí biblických knih" (žádné ?hra=, čeká se, až si hráč vybere
-  // v nabídce) spadlo do staré-stav-jiný-den větve a hned by se to vrátilo
-  // zpátky na rozcestník — vypadalo by to, že kliknutí vůbec nic nedělá.
-  // Skutečné znovuotevření appky (ikonka na ploše, obnovená záložka po
-  // složení/rozložení foldu) žádné document.referrer nemá, takže kontrola
-  // proběhne správně jen tehdy.
+  // připsal podruhé — ono totiž samotné ZNOVUNAČTENÍ stránky, na rozdíl od
+  // nového příchodu z rozcestníku, v prohlížeči typicky ZACHOVÁ původní
+  // document.referrer, takže se na něj nedá spolehnout při rozhodování,
+  // jestli se má obnovit hra ze VČEREJŠKA — proto se o den dál řídí jen
+  // podle data v uloženém stavu, bez ohledu na to, jak hráč na stránku přišel).
+  // Je-li poslední uložený stav z jiného dne než dnes, staleSnapshotDay=true
+  // a restoreSnapshot() (níže) ho pak vůbec nepoužije — zůstane stát čerstvé
+  // zamíchání, kterým každá hra při načtení stránky beztak začíná.
+  // Navíc, přišel-li hráč na stránku úplně zvenčí appky (ne kliknutím
+  // zevnitř a ne výslovným odkazem na konkrétní hru ?hra=...) — typicky
+  // ikonkou na ploše nebo obnovenou záložkou po složení/rozložení foldu —
+  // pošleme ho rovnou na rozcestník, ať si hru vybere sám.
+  let staleSnapshotDay = false;
   try{
-    const hasExplicitGameLink = !!new URLSearchParams(location.search).get("hra");
-    const arrivedViaLink = !!document.referrer;
-    if(!hasExplicitGameLink && !arrivedViaLink){
-      const raw = localStorage.getItem("bibleGameState");
-      if(raw){
-        const snap = JSON.parse(raw);
-        const savedAt = snap && typeof snap.savedAt === "number" ? snap.savedAt : null;
-        const isSameDay = savedAt !== null && new Date(savedAt).toDateString() === new Date().toDateString();
-        if(!isSameDay){
-          location.href = "index.html";
-          return;
-        }
+    const raw = localStorage.getItem("bibleGameState");
+    if(raw){
+      const snap = JSON.parse(raw);
+      const savedAt = snap && typeof snap.savedAt === "number" ? snap.savedAt : null;
+      const isSameDay = savedAt !== null && new Date(savedAt).toDateString() === new Date().toDateString();
+      staleSnapshotDay = !isSameDay;
+    }
+    if(staleSnapshotDay){
+      const hasExplicitGameLink = !!new URLSearchParams(location.search).get("hra");
+      const arrivedViaLink = !!document.referrer;
+      if(!hasExplicitGameLink && !arrivedViaLink){
+        location.href = "index.html";
+        return;
       }
     }
   }catch(err){ /* localStorage/JSON nedostupné — pokračuj normálně */ }
@@ -2995,6 +2998,11 @@
   }
 
   function restoreSnapshot(){
+    // Stav uložený jiný den než dnes se nikdy nepoužije (viz "NOVÝ DEN = ZAČÍT
+    // OD ZAČÁTKU" na začátku souboru) — i když se třeba nepřesměrovalo na
+    // rozcestník (protože hráč přišel kliknutím zevnitř appky), rozehraná
+    // hra samotná zůstane ta čerstvě zamíchaná, ne ta včerejší.
+    if(staleSnapshotDay) return;
     let snap = null;
     try{
       const raw = localStorage.getItem(GAME_STATE_KEY);
