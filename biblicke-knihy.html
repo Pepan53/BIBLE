@@ -1202,13 +1202,21 @@
   // je skvělé v rámci jednoho hraní (např. otevření/zavření foldu), ale ne
   // druhý den — jinak by hráč vždycky přistál uprostřed včerejší hry, třeba
   // i na už vyhodnoceném kole (a klikem na „Zkontrolovat“ by si body
-  // připsal podruhé). Pokud je poslední uložený stav z jiného dne než dnes
-  // a hráč nepřišel výslovným odkazem na konkrétní hru (?hra=...), pošleme
-  // ho rovnou na rozcestník — tahle kontrola musí proběhnout úplně na
-  // začátku, ještě než se cokoli staví, ať se stará hra vůbec nestihne mihnout.
+  // připsal podruhé). Pokud je poslední uložený stav z jiného dne než dnes,
+  // pošleme hráče rovnou na rozcestník — ALE JEN pokud sem nepřišel kliknutím
+  // (ať už na konkrétní hru přes ?hra=..., nebo na hlavní kartu bez parametru
+  // — obojí má v prohlížeči neprázdné document.referrer, protože jde o odkaz
+  // ZEVNITŘ appky). Bez tohohle rozlišení by i obyčejné kliknutí z rozcestníku
+  // na "Pořadí biblických knih" (žádné ?hra=, čeká se, až si hráč vybere
+  // v nabídce) spadlo do staré-stav-jiný-den větve a hned by se to vrátilo
+  // zpátky na rozcestník — vypadalo by to, že kliknutí vůbec nic nedělá.
+  // Skutečné znovuotevření appky (ikonka na ploše, obnovená záložka po
+  // složení/rozložení foldu) žádné document.referrer nemá, takže kontrola
+  // proběhne správně jen tehdy.
   try{
     const hasExplicitGameLink = !!new URLSearchParams(location.search).get("hra");
-    if(!hasExplicitGameLink){
+    const arrivedViaLink = !!document.referrer;
+    if(!hasExplicitGameLink && !arrivedViaLink){
       const raw = localStorage.getItem("bibleGameState");
       if(raw){
         const snap = JSON.parse(raw);
